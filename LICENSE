@@ -1,17 +1,21 @@
-Copyright (c) 2026 rrstudio. All rights reserved.
+MIT License
 
-This repository contains only the presentation of Emporia (README, screenshots,
-animations, release notes and issue templates). It does not contain the template's
-source code.
+Copyright (c) 2026 rrstudio
 
-The Emporia template is distributed through Polar:
-https://buy.polar.sh/polar_cl_ei81VSYaO47yBUx0pQ7RzHWbb0JXVdNnQMs1e0DoamX
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-Its use is governed by the "rrstudio Template License", included as the LICENSE file
-in the downloaded package. In short: free for personal and commercial projects,
-including projects for your clients; you may not sell, resell or redistribute the
-template itself as a template, theme, starter kit or UI kit. The full text in the
-package prevails over this summary.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-The screenshots and animations in this repository may not be reused without
-permission. All names, companies and figures shown are fictional.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

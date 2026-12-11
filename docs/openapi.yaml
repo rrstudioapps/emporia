@@ -1,0 +1,4639 @@
+openapi: 3.1.0
+info:
+  title: Emporia API
+  version: 1.1.0
+  description: |
+    The HTTP contract that the Emporia template expects from a backend when it runs in
+    `http` mode (`provideApi({ mode: 'http', baseUrl })`).
+
+    This document was generated from the code: the operations come from the `*.api.http.ts`
+    implementations and the JSON shapes mirror the TypeScript interfaces in
+    `src/app/**/*.models.ts` and `src/app/core/models/*.ts`.
+
+    Authentication: every request to the base URL carries `Authorization: Bearer <token>`
+    (added by the auth interceptor). Errors are JSON `{ "message": "..." }` with a 4xx/5xx
+    status; the message is shown to the user as is.
+
+    Roles: every workspace member has a role (`owner`, `admin`, `staff`, `viewer`). The UI
+    hides what a role may not do (see `src/app/core/auth/permissions.ts`), but the backend
+    must enforce the same rules and answer `403` otherwise. Operations below list the
+    permission they require.
+  license:
+    name: rrstudio Template License (see the LICENSE file of the template)
+    url: https://github.com/rrstudioapps/emporia/blob/main/LICENSE
+servers:
+  - url: https://api.your-store.com
+    description: Replace with your backend
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+    description: Sign in, sign up and password reset.
+  - name: Notifications
+    description: In-app notifications.
+  - name: Onboarding
+    description: First-run setup wizard.
+  - name: Overview
+    description: Sales, orders and what needs attention, for the period chosen on the Overview page.
+  - name: Orders
+    description: Order list, order page and the actions on an order (fulfil, refund, cancel).
+  - name: Products
+    description: Catalog list, product page (options and variants) and the write actions on products.
+  - name: Inventory
+    description: Stock per variant, stock corrections and the movement history of a variant.
+  - name: Customers
+    description: Customer list with segments, the customer page, internal notes, tags and marketing consent.
+  - name: Discounts
+    description: Discount codes with their conditions, limits, usage and the revenue they bring in.
+  - name: Settings
+    description: Profile, notification preferences and security of the signed-in user.
+  - name: Store settings
+    description: Store details, shipping zones, taxes, payment methods and checkout options. Only the Owner can change them.
+  - name: Team
+    description: Members of the workspace, their roles and pending invitations.
+  - name: Developers
+    description: API keys and webhook endpoints of the workspace.
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: auth_login
+      summary: Sign in with email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/register:
+    post:
+      tags: [Auth]
+      operationId: auth_register
+      summary: Create an account and sign in
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '200':
+          description: Account created and signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSession'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: auth_logout
+      summary: Sign out
+      description: Sent with an empty JSON body (`{}`).
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '204':
+          description: Signed out.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/password/forgot:
+    post:
+      tags: [Auth]
+      operationId: auth_requestPasswordReset
+      summary: Request a password reset email
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequest'
+      responses:
+        '204':
+          description: Request accepted. Answer the same way whether or not the email exists.
+        '422':
+          description: The email is not a valid address. Never used to reveal whether an account exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: Enter a valid email address.
+  /auth/password/reset:
+    post:
+      tags: [Auth]
+      operationId: auth_resetPassword
+      summary: Set a new password with a reset token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirm'
+      responses:
+        '204':
+          description: Password changed.
+        '410':
+          $ref: '#/components/responses/Gone'
+  /notifications:
+    get:
+      tags: [Notifications]
+      operationId: notifications_list
+      summary: List notifications
+      responses:
+        '200':
+          description: Notifications of the signed-in user.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AppNotification'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /notifications/read:
+    post:
+      tags: [Notifications]
+      operationId: notifications_markRead
+      summary: Mark notifications as read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: string
+              example:
+                ids: [ntf_101, ntf_102]
+      responses:
+        '204':
+          description: Marked as read.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /onboarding:
+    post:
+      tags: [Onboarding]
+      operationId: onboarding_complete
+      summary: Complete the onboarding wizard
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnboardingData'
+      responses:
+        '204':
+          description: Onboarding stored.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/profile:
+    get:
+      tags: [Settings]
+      operationId: settings_getProfile
+      summary: Get the profile of the signed-in user
+      responses:
+        '200':
+          description: The profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      tags: [Settings]
+      operationId: settings_updateProfile
+      summary: Replace the profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Profile'
+      responses:
+        '200':
+          description: The saved profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /me/avatar:
+    post:
+      tags: [Settings]
+      operationId: settings_uploadAvatar
+      summary: Upload the avatar
+      description: The client sends a 256x256 JPEG as the `avatar` field (file name `avatar.jpg`).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [avatar]
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+                  description: Avatar image (JPEG, 256x256).
+            encoding:
+              avatar:
+                contentType: image/jpeg
+      responses:
+        '200':
+          description: Where the avatar is now available.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [avatarUrl]
+                properties:
+                  avatarUrl:
+                    type: string
+                    format: uri
+                example:
+                  avatarUrl: https://cdn.example.test/avatars/usr_1001.jpg
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags: [Settings]
+      operationId: settings_removeAvatar
+      summary: Remove the avatar
+      responses:
+        '204':
+          description: Avatar removed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/notifications:
+    get:
+      tags: [Settings]
+      operationId: settings_getNotifications
+      summary: Get notification preferences
+      responses:
+        '200':
+          description: The preferences.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPrefs'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      tags: [Settings]
+      operationId: settings_updateNotifications
+      summary: Replace notification preferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationPrefs'
+      responses:
+        '200':
+          description: The saved preferences.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPrefs'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/security:
+    get:
+      tags: [Settings]
+      operationId: settings_getSecurity
+      summary: Get two-factor status and active sessions
+      responses:
+        '200':
+          description: Security settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecuritySettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/password:
+    post:
+      tags: [Settings]
+      operationId: settings_changePassword
+      summary: Change the password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+      responses:
+        '204':
+          description: Password changed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /me/security/2fa:
+    put:
+      tags: [Settings]
+      operationId: settings_setTwoFactor
+      summary: Enable or disable two-factor authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled:
+                  type: boolean
+      responses:
+        '200':
+          description: The updated security settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecuritySettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/sessions/{id}:
+    delete:
+      tags: [Settings]
+      operationId: settings_revokeSession
+      summary: Revoke an active session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The updated security settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecuritySettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /team:
+    get:
+      tags: [Team]
+      operationId: team_get
+      summary: Get members, pending invitations and the member count
+      description: Every member can read the team.
+      responses:
+        '200':
+          description: The team.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /team/invites:
+    post:
+      tags: [Team]
+      operationId: team_invite
+      summary: Invite a person to the workspace
+      x-permission: team.manage
+      description: Pending invitations are listed with the team until accepted or revoked. Ownership cannot be granted by invitation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteMemberRequest'
+      responses:
+        '200':
+          description: The updated team.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Already a member, or an invitation for this email is pending.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: This person is already a member of the team.
+        '422':
+          description: Invalid email or `owner` role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: Ownership cannot be granted by invitation.
+  /team/invites/{id}/resend:
+    post:
+      tags: [Team]
+      operationId: team_resendInvite
+      summary: Send the invitation again and renew its expiry
+      x-permission: team.manage
+      parameters:
+        - $ref: '#/components/parameters/TeamItemId'
+      responses:
+        '200':
+          description: The updated team.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /team/invites/{id}:
+    delete:
+      tags: [Team]
+      operationId: team_revokeInvite
+      summary: Revoke a pending invitation
+      x-permission: team.manage
+      parameters:
+        - $ref: '#/components/parameters/TeamItemId'
+      responses:
+        '200':
+          description: The updated team.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /team/members/{id}:
+    patch:
+      tags: [Team]
+      operationId: team_updateMember
+      summary: Change a member's role
+      x-permission: team.manage
+      description: The owner's role cannot be changed and nobody can be made owner here.
+      parameters:
+        - $ref: '#/components/parameters/TeamItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMemberRequest'
+      responses:
+        '200':
+          description: The updated team.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+    delete:
+      tags: [Team]
+      operationId: team_removeMember
+      summary: Remove a member from the workspace
+      x-permission: team.manage
+      description: The owner cannot be removed.
+      parameters:
+        - $ref: '#/components/parameters/TeamItemId'
+      responses:
+        '200':
+          description: The updated team.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /developers:
+    get:
+      tags: [Developers]
+      operationId: developers_get
+      summary: Get API keys and webhook endpoints
+      description: Every member can read them. Secrets are never included, only the key prefix.
+      responses:
+        '200':
+          description: The API keys and webhook endpoints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Developers'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /developers/keys:
+    post:
+      tags: [Developers]
+      operationId: developers_createKey
+      summary: Create an API key
+      x-permission: developers.manage
+      description: The full secret is returned only in this response; only its first 12 characters are kept. At most 10 keys per workspace.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateApiKeyRequest'
+      responses:
+        '200':
+          description: The updated keys and endpoints, with the secret of the new key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedApiKey'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: A key with this name already exists (compared ignoring case).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: A key with this name already exists.
+        '422':
+          description: Empty or too long name, or the limit of 10 keys is reached.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: Give the key a name (up to 40 characters).
+  /developers/keys/{id}:
+    delete:
+      tags: [Developers]
+      operationId: developers_revokeKey
+      summary: Revoke an API key
+      x-permission: developers.manage
+      description: Apps using the key stop working immediately.
+      parameters:
+        - $ref: '#/components/parameters/ApiKeyId'
+      responses:
+        '200':
+          description: The updated keys and endpoints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Developers'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /developers/webhooks:
+    post:
+      tags: [Developers]
+      operationId: developers_createWebhook
+      summary: Add a webhook endpoint
+      x-permission: developers.manage
+      description: The endpoint starts enabled. At most 5 endpoints per workspace.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookRequest'
+      responses:
+        '200':
+          description: The updated keys and endpoints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Developers'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: The URL is already registered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: This endpoint is already registered.
+        '422':
+          description: The URL is not https://, no event was chosen, or the limit of 5 endpoints is reached.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: Use an https:// URL.
+  /developers/webhooks/{id}:
+    patch:
+      tags: [Developers]
+      operationId: developers_updateWebhook
+      summary: Edit or enable/disable a webhook endpoint
+      x-permission: developers.manage
+      parameters:
+        - $ref: '#/components/parameters/WebhookId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateWebhookRequest'
+      responses:
+        '200':
+          description: The updated keys and endpoints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Developers'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Another endpoint already uses this URL.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: This endpoint is already registered.
+        '422':
+          description: Invalid URL or no event chosen.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: Choose at least one event.
+    delete:
+      tags: [Developers]
+      operationId: developers_deleteWebhook
+      summary: Delete a webhook endpoint
+      x-permission: developers.manage
+      description: Its delivery history is removed too.
+      parameters:
+        - $ref: '#/components/parameters/WebhookId'
+      responses:
+        '200':
+          description: The updated keys and endpoints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Developers'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /developers/webhooks/{id}/test:
+    post:
+      tags: [Developers]
+      operationId: developers_testWebhook
+      summary: Send a test event to an endpoint
+      x-permission: developers.manage
+      description: Sends a `customer.created` test event and records the delivery.
+      parameters:
+        - $ref: '#/components/parameters/WebhookId'
+      responses:
+        '200':
+          description: The delivery of the test event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookDelivery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: The endpoint is disabled.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: Enable the endpoint before sending a test event.
+  /developers/webhooks/{id}/deliveries:
+    get:
+      tags: [Developers]
+      operationId: developers_deliveries
+      summary: List the recent deliveries of an endpoint
+      description: Newest first, at most 20. Every member can read them.
+      parameters:
+        - $ref: '#/components/parameters/WebhookId'
+      responses:
+        '200':
+          description: The deliveries.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 20
+                items:
+                  $ref: '#/components/schemas/WebhookDelivery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /developers/webhooks/{id}/deliveries/{deliveryId}/redeliver:
+    post:
+      tags: [Developers]
+      operationId: developers_redeliver
+      summary: Send a past delivery again
+      x-permission: developers.manage
+      description: Creates a new delivery for the same event.
+      parameters:
+        - $ref: '#/components/parameters/WebhookId'
+        - $ref: '#/components/parameters/DeliveryId'
+      responses:
+        '200':
+          description: The new delivery.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookDelivery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /overview:
+    get:
+      tags: [Overview]
+      operationId: overview_get
+      summary: Sales overview for a period
+      description: |
+        Every member can read the overview. The period is the last 7 days, 30 days, 90 days or 12 months,
+        today included; the previous period is the interval of the same length right before it.
+
+        **Revenue** is the money from orders that are paid or fulfilled, minus refunds (the same figure
+        as the Orders and Customers pages). **Orders** counts those orders and **averageOrderValue** is
+        revenue divided by orders. **Refunds** is the money returned on the orders placed in the period,
+        whatever their status. **returningRate** is the share of buyers in the period (0 to 100) who already
+        had a paid or fulfilled order before the period began. `delta` is the change against the previous
+        period: a percentage, or percentage points for `returningRate`; 0 when there is nothing to compare.
+
+        The revenue series has one point per day up to 30 days and one per week beyond (the last week may be
+        partial). `categories` and `topProducts` count product sales after the order discount and refunds,
+        before shipping and tax, so they add up to less than revenue. `toShip` lists paid orders that are
+        not fulfilled yet, whatever the period; `lowStock` uses the low-stock threshold of the notification
+        preferences (5 by default).
+      parameters:
+        - name: period
+          in: query
+          schema:
+            $ref: '#/components/schemas/OverviewPeriod'
+      responses:
+        '200':
+          description: The overview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /orders:
+    get:
+      tags: [Orders]
+      operationId: orders_list
+      summary: List orders with filters, sorting and paging
+      description: |
+        Every member can read orders. The tab counts in the response ignore the `tab` filter
+        (but apply all the others), so each tab shows its own total.
+      parameters:
+        - $ref: '#/components/parameters/OrderTab'
+        - $ref: '#/components/parameters/OrderSearch'
+        - $ref: '#/components/parameters/OrderChannel'
+        - $ref: '#/components/parameters/OrderPeriod'
+        - $ref: '#/components/parameters/OrderSort'
+        - $ref: '#/components/parameters/OrderDirection'
+        - name: page
+          in: query
+          description: Page number, starting at 1.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 10
+      responses:
+        '200':
+          description: One page of orders.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /orders/export:
+    get:
+      tags: [Orders]
+      operationId: orders_export
+      summary: Every order that matches the filters, without paging
+      description: Used by the CSV export. Takes the same filters as the list, except `page` and `pageSize`.
+      parameters:
+        - $ref: '#/components/parameters/OrderTab'
+        - $ref: '#/components/parameters/OrderSearch'
+        - $ref: '#/components/parameters/OrderChannel'
+        - $ref: '#/components/parameters/OrderPeriod'
+        - $ref: '#/components/parameters/OrderSort'
+        - $ref: '#/components/parameters/OrderDirection'
+      responses:
+        '200':
+          description: The matching orders.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /orders/fulfill:
+    post:
+      tags: [Orders]
+      operationId: orders_fulfill_many
+      summary: Mark several orders as fulfilled
+      x-permission: orders.manage
+      description: |
+        Orders that cannot ship (not paid, already fulfilled, cancelled, refunded or unknown) are
+        skipped and reported with the reason; the call still succeeds. The server picks the
+        carrier and tracking number for each order that ships.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Which orders shipped and which were skipped.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FulfillManyResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /orders/{id}:
+    get:
+      tags: [Orders]
+      operationId: orders_get
+      summary: Get one order with its lines, customer, address and history
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: The order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/OrderNotFound'
+  /orders/{id}/fulfill:
+    post:
+      tags: [Orders]
+      operationId: orders_fulfill
+      summary: Mark a paid order as fulfilled
+      x-permission: orders.manage
+      description: Only a paid order that has not shipped can be fulfilled. The status becomes `fulfilled` and a `fulfilled` event is added to the history.
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FulfillRequest'
+      responses:
+        '200':
+          description: The updated order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/OrderNotFound'
+        '409':
+          description: The order is not paid, or it is already fulfilled, cancelled or refunded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: This order isn't paid yet, so it can't be fulfilled.
+        '422':
+          description: Carrier or tracking number missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: Enter the tracking number.
+  /orders/{id}/refund:
+    post:
+      tags: [Orders]
+      operationId: orders_refund
+      summary: Refund an order, in full or in part
+      x-permission: orders.refund
+      description: |
+        Several partial refunds are allowed until the total is reached. While something is left to
+        refund the order keeps its status; when the whole total has been refunded the status
+        becomes `refunded` and the payment status `refunded`.
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequest'
+      responses:
+        '200':
+          description: The updated order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/OrderNotFound'
+        '409':
+          description: The order is not paid, or it is cancelled or already fully refunded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: A cancelled order can't be refunded.
+        '422':
+          description: The amount is not greater than zero, or it exceeds what is still refundable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: The refund can't exceed €10.00, the amount still refundable.
+  /orders/{id}/cancel:
+    post:
+      tags: [Orders]
+      operationId: orders_cancel
+      summary: Cancel an order that has not shipped
+      x-permission: orders.manage
+      description: |
+        Works on unpaid and paid orders. A paid order is refunded for whatever was not refunded yet
+        (payment status `refunded`); an unpaid one has its payment voided.
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+      responses:
+        '200':
+          description: The updated order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/OrderNotFound'
+        '409':
+          description: The order has already shipped, or it is cancelled or refunded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: This order has already been shipped and can't be cancelled. Refund it instead.
+  /products:
+    get:
+      tags: [Products]
+      operationId: products_list
+      summary: List products with filters, sorting and paging
+      description: |
+        Every member can read products. The tab counts in the response ignore the `tab` filter
+        (but apply all the others), so each tab shows its own total. `lowStockThreshold` is the
+        value the "low stock" filter used (the `lowStockThreshold` of the notification
+        preferences).
+      parameters:
+        - $ref: '#/components/parameters/ProductTab'
+        - $ref: '#/components/parameters/ProductSearch'
+        - $ref: '#/components/parameters/ProductCategory'
+        - $ref: '#/components/parameters/ProductStock'
+        - $ref: '#/components/parameters/ProductSort'
+        - $ref: '#/components/parameters/ProductDirection'
+        - name: page
+          in: query
+          description: Page number, starting at 1.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 10
+      responses:
+        '200':
+          description: One page of products.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Products]
+      operationId: products_create
+      summary: Create a product
+      x-permission: products.write
+      description: |
+        The SKU of the product and of every variant must be unique in the whole catalog, ignoring
+        case (SKUs are stored in upper case).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductInput'
+      responses:
+        '201':
+          description: The new product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/SkuConflict'
+        '422':
+          $ref: '#/components/responses/ProductInvalid'
+  /products/export:
+    get:
+      tags: [Products]
+      operationId: products_export
+      summary: Every product that matches the filters, without paging
+      description: Used by the CSV export. Takes the same filters as the list, except `page` and `pageSize`.
+      parameters:
+        - $ref: '#/components/parameters/ProductTab'
+        - $ref: '#/components/parameters/ProductSearch'
+        - $ref: '#/components/parameters/ProductCategory'
+        - $ref: '#/components/parameters/ProductStock'
+        - $ref: '#/components/parameters/ProductSort'
+        - $ref: '#/components/parameters/ProductDirection'
+      responses:
+        '200':
+          description: The matching products.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /products/categories:
+    get:
+      tags: [Products]
+      operationId: products_categories
+      summary: Category names
+      description: Feeds the category filter and the category field of the product form.
+      responses:
+        '200':
+          description: The categories.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                example: [Apparel, Footwear, Home]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /products/status:
+    post:
+      tags: [Products]
+      operationId: products_set_status_many
+      summary: Change the status of several products
+      x-permission: products.write
+      description: Ids that no longer exist are skipped and reported; the call still succeeds.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids, status]
+              properties:
+                ids:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                status:
+                  $ref: '#/components/schemas/ProductStatus'
+      responses:
+        '200':
+          description: Which products changed and which were skipped.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductBulkResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ProductInvalid'
+  /products/delete:
+    post:
+      tags: [Products]
+      operationId: products_delete_many
+      summary: Delete several products
+      x-permission: products.write
+      description: |
+        Orders already placed keep what was bought. Ids that no longer exist are skipped and
+        reported; the call still succeeds.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Which products were deleted and which were skipped.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductBulkResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /products/{id}:
+    get:
+      tags: [Products]
+      operationId: products_get
+      summary: Get one product with its options, variants and sales
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '200':
+          description: The product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/ProductNotFound'
+    put:
+      tags: [Products]
+      operationId: products_update
+      summary: Replace a product
+      x-permission: products.write
+      description: |
+        The body is the whole product, variants and their stock included. A product keeps its own
+        SKUs; they only conflict with other products.
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductInput'
+      responses:
+        '200':
+          description: The updated product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/ProductNotFound'
+        '409':
+          $ref: '#/components/responses/SkuConflict'
+        '422':
+          $ref: '#/components/responses/ProductInvalid'
+    delete:
+      tags: [Products]
+      operationId: products_delete
+      summary: Delete a product
+      x-permission: products.write
+      description: Orders already placed keep what was bought.
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/ProductNotFound'
+  /inventory:
+    get:
+      tags: [Inventory]
+      operationId: inventory_list
+      summary: List variants with their stock, with filters, sorting and paging
+      description: |
+        One row per variant. Every member can read the inventory. The tab counts in the response
+        ignore the `level` filter (but apply all the others), so each tab shows its own total.
+        `committed` is the number of units in paid orders that have not shipped yet. `lowStockThreshold`
+        is the value the low level used (the `lowStockThreshold` of the notification preferences).
+      parameters:
+        - $ref: '#/components/parameters/InventoryLevel'
+        - $ref: '#/components/parameters/InventorySearch'
+        - $ref: '#/components/parameters/InventoryCategory'
+        - $ref: '#/components/parameters/InventoryProduct'
+        - $ref: '#/components/parameters/InventorySort'
+        - $ref: '#/components/parameters/InventoryDirection'
+        - name: page
+          in: query
+          description: Page number, starting at 1.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 10
+      responses:
+        '200':
+          description: One page of variants.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /inventory/export:
+    get:
+      tags: [Inventory]
+      operationId: inventory_export
+      summary: Every variant that matches the filters, without paging
+      description: Used by the CSV export. Takes the same filters as the list, except `page` and `pageSize`.
+      parameters:
+        - $ref: '#/components/parameters/InventoryLevel'
+        - $ref: '#/components/parameters/InventorySearch'
+        - $ref: '#/components/parameters/InventoryCategory'
+        - $ref: '#/components/parameters/InventoryProduct'
+        - $ref: '#/components/parameters/InventorySort'
+        - $ref: '#/components/parameters/InventoryDirection'
+      responses:
+        '200':
+          description: The matching variants.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InventoryItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /inventory/categories:
+    get:
+      tags: [Inventory]
+      operationId: inventory_categories
+      summary: Category names
+      description: Feeds the category filter.
+      responses:
+        '200':
+          description: The categories.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                example: [Apparel, Footwear, Home]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /inventory/add:
+    post:
+      tags: [Inventory]
+      operationId: inventory_add_many
+      summary: Add the same quantity to several variants
+      x-permission: inventory.adjust
+      description: |
+        The bulk "Add stock" action: every variant gets the same quantity, reason and note. SKUs that
+        no longer exist are skipped and reported; the call still succeeds.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddStockManyRequest'
+      responses:
+        '200':
+          description: Which variants changed and which were skipped.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryBulkResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/InventoryInvalid'
+  /inventory/{sku}/history:
+    get:
+      tags: [Inventory]
+      operationId: inventory_history
+      summary: Stock movements of a variant
+      description: |
+        Newest first, at most 100. Sales come from the orders (every order that took the units out of
+        stock); refunds and cancellations appear only when they put the units back (restock); the
+        rest are manual corrections. The starting stock plus every movement is the stock now.
+      parameters:
+        - $ref: '#/components/parameters/VariantSku'
+      responses:
+        '200':
+          description: The variant and its movements.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryHistory'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/VariantNotFound'
+  /inventory/{sku}/adjust:
+    post:
+      tags: [Inventory]
+      operationId: inventory_adjust
+      summary: Correct the stock of a variant
+      x-permission: inventory.adjust
+      description: |
+        `add` and `remove` change the stock by `quantity` (more than zero), `set` makes `quantity` the
+        new stock (zero is allowed). The result can't be negative and must differ from the current
+        stock. A `received` correction also reduces the incoming reorder of the variant. When the
+        correction takes a variant of an active product under the low-stock threshold and the
+        low-stock alerts are on, the server adds a `low_stock` notification.
+      parameters:
+        - $ref: '#/components/parameters/VariantSku'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdjustRequest'
+      responses:
+        '200':
+          description: The variant with its new stock.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/VariantNotFound'
+        '422':
+          $ref: '#/components/responses/InventoryInvalid'
+  /customers:
+    get:
+      tags: [Customers]
+      operationId: customers_list
+      summary: List customers with segments, filters, sorting and paging
+      description: |
+        Every member can read customers. Orders, total spent (paid or fulfilled orders, minus refunds)
+        and last order come from the orders. The segment counts ignore the `segment` filter (but apply
+        the search and the country), so each tab shows its own total. Segments can overlap: **new**
+        is a first order in the last 30 days, **returning** is 2 or more orders, **vip** is the top 5%
+        of customers by total spent (among those who spent something; ties at the threshold are all
+        included), **at_risk** is 2 or more orders but none in the last 180 days, **subscribed** has
+        agreed to marketing. `vipThreshold` is the smallest total spent that counts as VIP right now.
+      parameters:
+        - $ref: '#/components/parameters/CustomerSegmentParam'
+        - $ref: '#/components/parameters/CustomerSearch'
+        - $ref: '#/components/parameters/CustomerCountry'
+        - $ref: '#/components/parameters/CustomerSort'
+        - $ref: '#/components/parameters/CustomerDirection'
+        - name: page
+          in: query
+          description: Page number, starting at 1.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 10
+      responses:
+        '200':
+          description: One page of customers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /customers/export:
+    get:
+      tags: [Customers]
+      operationId: customers_export
+      summary: Every customer that matches the filters, without paging
+      description: Used by the CSV export. Takes the same filters as the list, except `page` and `pageSize`.
+      parameters:
+        - $ref: '#/components/parameters/CustomerSegmentParam'
+        - $ref: '#/components/parameters/CustomerSearch'
+        - $ref: '#/components/parameters/CustomerCountry'
+        - $ref: '#/components/parameters/CustomerSort'
+        - $ref: '#/components/parameters/CustomerDirection'
+      responses:
+        '200':
+          description: The matching customers.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomerSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /customers/countries:
+    get:
+      tags: [Customers]
+      operationId: customers_countries
+      summary: Country codes
+      description: Feeds the country filter and the country field of the edit dialog.
+      responses:
+        '200':
+          description: ISO 3166-1 alpha-2 codes, sorted by country name.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                example: [AT, BE, FR, DE, IE, IT]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /customers/tags:
+    post:
+      tags: [Customers]
+      operationId: customers_add_tag_many
+      summary: Add the same tag to several customers
+      x-permission: customers.write
+      description: |
+        The bulk "Add tag" action. Customers that no longer exist, or that already have 10 tags, are
+        skipped and reported; the call still succeeds. A customer that already has the tag counts as done.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddTagManyRequest'
+      responses:
+        '200':
+          description: Which customers got the tag and which were skipped.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerBulkResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/CustomerInvalid'
+  /customers/{id}:
+    get:
+      tags: [Customers]
+      operationId: customers_get
+      summary: Customer page
+      description: |
+        Figures, orders (newest first), the default address and the notes (newest first). The address
+        is the shipping address of the latest order, and null when the customer has not ordered yet.
+      parameters:
+        - $ref: '#/components/parameters/CustomerId'
+      responses:
+        '200':
+          description: The customer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+    patch:
+      tags: [Customers]
+      operationId: customers_update
+      summary: Change name, email and country
+      x-permission: customers.write
+      description: |
+        Customers can't be deleted: they have orders and tax records attached. The email is stored in
+        lowercase and must be unique among customers (compared ignoring case).
+      parameters:
+        - $ref: '#/components/parameters/CustomerId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerInput'
+      responses:
+        '200':
+          description: The customer with the new data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+        '409':
+          $ref: '#/components/responses/CustomerEmailConflict'
+        '422':
+          $ref: '#/components/responses/CustomerInvalid'
+  /customers/{id}/marketing:
+    put:
+      tags: [Customers]
+      operationId: customers_set_marketing
+      summary: Turn marketing consent on or off
+      x-permission: customers.write
+      parameters:
+        - $ref: '#/components/parameters/CustomerId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [optIn]
+              properties:
+                optIn:
+                  type: boolean
+      responses:
+        '200':
+          description: The customer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+        '422':
+          $ref: '#/components/responses/CustomerInvalid'
+  /customers/{id}/notes:
+    post:
+      tags: [Customers]
+      operationId: customers_add_note
+      summary: Add an internal note
+      x-permission: customers.write
+      description: The note is signed with the name of the signed-in user. Customers never see notes.
+      parameters:
+        - $ref: '#/components/parameters/CustomerId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  maxLength: 500
+      responses:
+        '200':
+          description: The customer with the new note.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+        '422':
+          $ref: '#/components/responses/CustomerInvalid'
+  /customers/{id}/notes/{noteId}:
+    delete:
+      tags: [Customers]
+      operationId: customers_delete_note
+      summary: Delete an internal note
+      x-permission: customers.write
+      parameters:
+        - $ref: '#/components/parameters/CustomerId'
+        - name: noteId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The customer without the note.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+  /customers/{id}/tags:
+    post:
+      tags: [Customers]
+      operationId: customers_add_tag
+      summary: Add a tag
+      x-permission: customers.write
+      description: |
+        Tags are lowercase letters, numbers and dashes, up to 24 characters; a customer has at most 10.
+        Adding a tag the customer already has changes nothing.
+      parameters:
+        - $ref: '#/components/parameters/CustomerId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tag]
+              properties:
+                tag:
+                  type: string
+                  example: wholesale
+      responses:
+        '200':
+          description: The customer with the tag.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+        '422':
+          $ref: '#/components/responses/CustomerInvalid'
+  /customers/{id}/tags/{tag}:
+    delete:
+      tags: [Customers]
+      operationId: customers_remove_tag
+      summary: Remove a tag
+      x-permission: customers.write
+      parameters:
+        - $ref: '#/components/parameters/CustomerId'
+        - name: tag
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The customer without the tag.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+  /discounts:
+    get:
+      tags: [Discounts]
+      operationId: discounts_list
+      summary: List discount codes with status tabs, search, sorting and paging
+      description: |
+        Every member can read discount codes. The status comes from the dates and the `disabled` flag:
+        **disabled** wins over everything, otherwise **scheduled** (not started yet), **expired**
+        (already ended) or **active**. `usageCount` is the number of orders with the code, whatever their
+        status; `revenue` and `discountTotal` count only paid or fulfilled orders (revenue minus
+        refunds). The tab counts ignore the `tab` filter (but apply the search), so each tab shows its
+        own total.
+      parameters:
+        - $ref: '#/components/parameters/DiscountTabParam'
+        - $ref: '#/components/parameters/DiscountSearch'
+        - $ref: '#/components/parameters/DiscountSort'
+        - $ref: '#/components/parameters/DiscountDirection'
+        - name: page
+          in: query
+          description: Page number, starting at 1.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 25
+      responses:
+        '200':
+          description: One page of discount codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscountPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Discounts]
+      operationId: discounts_create
+      summary: Create a discount code
+      x-permission: discounts.manage
+      description: A new code is enabled; it is scheduled or active depending on its start date.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiscountInput'
+      responses:
+        '201':
+          description: The new code.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscountDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/DiscountConflict'
+        '422':
+          $ref: '#/components/responses/DiscountInvalid'
+  /discounts/categories:
+    get:
+      tags: [Discounts]
+      operationId: discounts_categories
+      summary: Categories a code can apply to
+      responses:
+        '200':
+          description: Category names.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /discounts/products:
+    get:
+      tags: [Discounts]
+      operationId: discounts_search_products
+      summary: Find products to apply a code to
+      description: Matches the name or the SKU (case-insensitive). Returns at most 8 products; an empty search returns none.
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Matching products.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DiscountProductOption'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /discounts/bulk:
+    post:
+      tags: [Discounts]
+      operationId: discounts_bulk
+      summary: Enable, disable or delete several codes
+      x-permission: discounts.manage
+      description: |
+        Codes that no longer exist are skipped and reported; the call still succeeds. Deleting a code
+        does not touch the orders that used it: they keep the code and the discount.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, codes]
+              properties:
+                action:
+                  type: string
+                  enum: [enable, disable, delete]
+                codes:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Which codes were changed and which were skipped.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscountBulkResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/DiscountInvalid'
+  /discounts/{code}:
+    get:
+      tags: [Discounts]
+      operationId: discounts_get
+      summary: Discount code page
+      description: Figures and the latest 10 orders that used the code, newest first. The code is not case sensitive.
+      parameters:
+        - $ref: '#/components/parameters/DiscountCode'
+      responses:
+        '200':
+          description: The code.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscountDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/DiscountNotFound'
+    put:
+      tags: [Discounts]
+      operationId: discounts_update
+      summary: Change a discount code
+      x-permission: discounts.manage
+      description: |
+        Replaces every setting. A code can't be renamed: `code` in the body must be the one in the URL.
+        The usage limit can't be lower than the uses so far. The enabled or disabled state is kept.
+      parameters:
+        - $ref: '#/components/parameters/DiscountCode'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiscountInput'
+      responses:
+        '200':
+          description: The code with the new settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscountDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/DiscountNotFound'
+        '422':
+          $ref: '#/components/responses/DiscountInvalid'
+    patch:
+      tags: [Discounts]
+      operationId: discounts_set_disabled
+      summary: Disable or enable a code
+      x-permission: discounts.manage
+      parameters:
+        - $ref: '#/components/parameters/DiscountCode'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [disabled]
+              properties:
+                disabled:
+                  type: boolean
+      responses:
+        '200':
+          description: The code with its new status.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscountDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/DiscountNotFound'
+        '422':
+          $ref: '#/components/responses/DiscountInvalid'
+    delete:
+      tags: [Discounts]
+      operationId: discounts_delete
+      summary: Delete a discount code
+      x-permission: discounts.manage
+      description: Orders that used the code keep it.
+      parameters:
+        - $ref: '#/components/parameters/DiscountCode'
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/DiscountNotFound'
+  /settings/store:
+    get:
+      tags: [Store settings]
+      operationId: store_settings_get
+      summary: All store settings
+      description: Every member can read them; only the Owner (`store.manage`) can change them.
+      responses:
+        '200':
+          description: The five sections.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /settings/store/details:
+    put:
+      tags: [Store settings]
+      operationId: store_settings_update_details
+      summary: Save the store details
+      x-permission: store.manage
+      description: The currency is always EUR and cannot change.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreDetails'
+      responses:
+        '200':
+          description: The saved section.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreDetails'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/StoreSettingsInvalid'
+  /settings/store/shipping:
+    put:
+      tags: [Store settings]
+      operationId: store_settings_update_shipping
+      summary: Save the shipping zones and rates
+      x-permission: store.manage
+      description: Replaces all zones. A country can be in one zone only, at most one zone covers the rest of the world, and every zone needs a rate.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShippingSettings'
+      responses:
+        '200':
+          description: The saved section.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShippingSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/StoreSettingsInvalid'
+  /settings/store/taxes:
+    put:
+      tags: [Store settings]
+      operationId: store_settings_update_taxes
+      summary: Save the tax settings
+      x-permission: store.manage
+      description: Changing rates does not change the totals of orders already placed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxSettings'
+      responses:
+        '200':
+          description: The saved section.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/StoreSettingsInvalid'
+  /settings/store/payments:
+    put:
+      tags: [Store settings]
+      operationId: store_settings_update_payments
+      summary: Save the payment methods
+      x-permission: store.manage
+      description: At least one method must be on. The bank transfer instructions are required when bank transfer is on. No real payment data is stored.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentSettings'
+      responses:
+        '200':
+          description: The saved section.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/StoreSettingsInvalid'
+  /settings/store/checkout:
+    put:
+      tags: [Store settings]
+      operationId: store_settings_update_checkout
+      summary: Save the checkout options
+      description: Guest checkout or required customer accounts, and whether customers can leave an order note.
+      x-permission: store.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutSettings'
+      responses:
+        '200':
+          description: The saved section.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/StoreSettingsInvalid'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Token returned in `AuthSession.token`, sent by the auth interceptor on every request to the base URL.
+  parameters:
+    OrderId:
+      name: id
+      in: path
+      required: true
+      description: Order id (for example `ord_1001`).
+      schema:
+        type: string
+    OrderTab:
+      name: tab
+      in: query
+      description: |
+        Status tab. `unfulfilled` is paid and not shipped, `unpaid` is payment pending.
+        Leave it out for all orders.
+      schema:
+        $ref: '#/components/schemas/OrderTab'
+    OrderSearch:
+      name: search
+      in: query
+      description: Matches the order number (with or without `#`), the customer name or the customer email.
+      schema:
+        type: string
+    OrderChannel:
+      name: channel
+      in: query
+      schema:
+        $ref: '#/components/schemas/SalesChannel'
+    OrderPeriod:
+      name: period
+      in: query
+      description: Only orders placed in the last 7 days, 30 days, 90 days or 12 months. Leave it out for all time.
+      schema:
+        type: string
+        enum: ['7d', '30d', '90d', '12m']
+    OrderSort:
+      name: sort
+      in: query
+      schema:
+        type: string
+        enum: [createdAt, total]
+        default: createdAt
+    OrderDirection:
+      name: direction
+      in: query
+      schema:
+        type: string
+        enum: [asc, desc]
+        default: desc
+    ProductId:
+      name: id
+      in: path
+      required: true
+      description: Product id (for example `prd_001`).
+      schema:
+        type: string
+    ProductTab:
+      name: tab
+      in: query
+      description: Status tab. Leave it out for all products.
+      schema:
+        $ref: '#/components/schemas/ProductTab'
+    ProductSearch:
+      name: search
+      in: query
+      description: Matches the name or SKU of the product, or the SKU of one of its variants (case-insensitive).
+      schema:
+        type: string
+    ProductCategory:
+      name: category
+      in: query
+      description: Category name. Leave it out for all categories.
+      schema:
+        type: string
+    ProductStock:
+      name: stock
+      in: query
+      description: |
+        `out` has no units in any variant, `low` has units but at least one variant at or under the
+        low-stock threshold (or out), `in_stock` has units in every variant above the threshold.
+      schema:
+        type: string
+        enum: [in_stock, low, out]
+    ProductSort:
+      name: sort
+      in: query
+      schema:
+        type: string
+        enum: [name, price, stock, sold]
+        default: name
+    ProductDirection:
+      name: direction
+      in: query
+      schema:
+        type: string
+        enum: [asc, desc]
+        default: asc
+    InventoryLevel:
+      name: level
+      in: query
+      description: Stock-level tab. Leave it out for all variants. `low` has units, but no more than the threshold.
+      schema:
+        $ref: '#/components/schemas/InventoryTab'
+    InventorySearch:
+      name: search
+      in: query
+      description: Matches the product name, the variant title or the variant SKU (case-insensitive).
+      schema:
+        type: string
+    InventoryCategory:
+      name: category
+      in: query
+      description: Category name. Leave it out for all categories.
+      schema:
+        type: string
+    InventoryProduct:
+      name: product
+      in: query
+      description: Only the variants of this product (for example `prd_001`).
+      schema:
+        type: string
+    InventorySort:
+      name: sort
+      in: query
+      schema:
+        type: string
+        enum: [name, available, committed]
+        default: name
+    InventoryDirection:
+      name: direction
+      in: query
+      schema:
+        type: string
+        enum: [asc, desc]
+        default: asc
+    CustomerId:
+      name: id
+      in: path
+      required: true
+      description: Customer id (for example `cus_001`).
+      schema:
+        type: string
+    CustomerSegmentParam:
+      name: segment
+      in: query
+      description: Segment tab. Leave it out for all customers.
+      schema:
+        $ref: '#/components/schemas/CustomerSegmentTag'
+    CustomerSearch:
+      name: search
+      in: query
+      description: Matches the name or the email (case-insensitive).
+      schema:
+        type: string
+    CustomerCountry:
+      name: country
+      in: query
+      description: ISO 3166-1 alpha-2 code. Leave it out for all countries.
+      schema:
+        type: string
+    CustomerSort:
+      name: sort
+      in: query
+      description: Customers without orders count as the oldest last order.
+      schema:
+        type: string
+        enum: [name, orders, spent, lastOrder, since]
+        default: name
+    CustomerDirection:
+      name: direction
+      in: query
+      schema:
+        type: string
+        enum: [asc, desc]
+        default: asc
+    DiscountCode:
+      name: code
+      in: path
+      required: true
+      description: Discount code (for example `SPRING15`), not case sensitive.
+      schema:
+        type: string
+    DiscountTabParam:
+      name: tab
+      in: query
+      description: Status tab. Leave it out for all codes.
+      schema:
+        $ref: '#/components/schemas/DiscountStatus'
+    DiscountSearch:
+      name: search
+      in: query
+      description: Matches the code (case-insensitive).
+      schema:
+        type: string
+    DiscountSort:
+      name: sort
+      in: query
+      description: Codes that never end count as ending after all the others.
+      schema:
+        type: string
+        enum: [code, usage, ends]
+        default: code
+    DiscountDirection:
+      name: direction
+      in: query
+      schema:
+        type: string
+        enum: [asc, desc]
+        default: asc
+    VariantSku:
+      name: sku
+      in: path
+      required: true
+      description: Variant SKU (for example `APP-001-M-BLK`), unique in the catalog.
+      schema:
+        type: string
+    TeamItemId:
+      name: id
+      in: path
+      required: true
+      description: Member or invitation id.
+      schema:
+        type: string
+    ApiKeyId:
+      name: id
+      in: path
+      required: true
+      description: API key id.
+      schema:
+        type: string
+    WebhookId:
+      name: id
+      in: path
+      required: true
+      description: Webhook endpoint id.
+      schema:
+        type: string
+    DeliveryId:
+      name: deliveryId
+      in: path
+      required: true
+      schema:
+        type: string
+  responses:
+    Forbidden:
+      description: The signed-in user's role does not allow this operation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Your role doesn't allow this action.
+    Unauthorized:
+      description: Missing or invalid credentials.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Invalid email or password.
+    NotFound:
+      description: The resource does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: This report no longer exists.
+    OrderNotFound:
+      description: The order does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: This order no longer exists.
+    ProductNotFound:
+      description: The product does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: This product no longer exists.
+    VariantNotFound:
+      description: The variant does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: This variant no longer exists.
+    InventoryInvalid:
+      description: |
+        The quantity is not a whole number, is zero or negative for add and remove (or negative for
+        set), is above 100,000, the reason is unknown, the note is longer than 200 characters, or the
+        result would be negative or leave the stock unchanged.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: "Can't remove 12: only 5 in stock."
+    CustomerNotFound:
+      description: The customer or the note does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: This customer no longer exists.
+    CustomerEmailConflict:
+      description: The email is already used by another customer.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: The email anna.rossi@mail.test is already used by Anna Rossi.
+    CustomerInvalid:
+      description: |
+        Empty name, name over 80 characters, email not valid, unknown country, empty note or note over
+        500 characters, tag not valid (lowercase letters, numbers and dashes, up to 24 characters),
+        or more than 10 tags on a customer.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Enter a valid email address.
+    DiscountNotFound:
+      description: The discount code does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: This discount code no longer exists.
+    DiscountConflict:
+      description: A code with this name already exists.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: The code SPRING15 already exists.
+    DiscountInvalid:
+      description: |
+        Code not valid (3 to 24 capital letters, numbers and single dashes), percentage outside 1-100,
+        fixed amount of zero or over 1000 euro, free shipping with a value, a scope without categories or
+        products (or an unknown category), both a minimum amount and a minimum quantity, a usage limit
+        under 1 (or under the uses so far), an end date that is not after the start date, a renamed
+        code, or an empty or unknown bulk action.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: The end date must be after the start date.
+    StoreSettingsInvalid:
+      description: |
+        Empty name or invalid email, unknown time zone, order prefix over 4 characters or with other
+        symbols than letters, numbers, # and dashes, a currency other than EUR; shipping with no zone,
+        duplicate zone or rate names, a country in two zones, two rest-of-world zones, a zone without
+        countries or rates, a rate price outside 0-1000 euro; tax rate outside 0-40% or with more than
+        two decimals; no payment method on, or bank transfer on without instructions; unknown account mode.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Turn on at least one payment method.
+    SkuConflict:
+      description: A SKU of the product or of one of its variants is already used by another product.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: The SKU APP-001 is already used by "Merino Hoodie".
+    ProductInvalid:
+      description: |
+        A field is not valid: empty name, price not above zero, compare-at price not above the price,
+        negative cost, unknown category, bad SKU, more than two options, a variant that does not match
+        the options, the same combination or SKU twice, or a negative stock.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: The compare-at price must be greater than the price.
+    Conflict:
+      description: The resource already exists (for example the email is taken).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: A user with this email already exists.
+    Gone:
+      description: The reset link is invalid or has expired.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unprocessable:
+      description: The request is well formed but its values are not acceptable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Current password is incorrect.
+  schemas:
+    Error:
+      type: object
+      description: Error body. The message is shown to the user as is.
+      required: [message]
+      properties:
+        message:
+          type: string
+      example:
+        message: Something went wrong.
+    # ---- Shared ----
+    # ---- Auth ----
+    UserRole:
+      type: string
+      description: |
+        Workspace role. owner: everything, including store settings; admin: everything except
+        store settings; staff: fulfils orders, adjusts stock and edits customers; viewer: read only.
+      enum: [owner, admin, staff, viewer]
+    AccountUser:
+      type: object
+      required: [id, name, email, company, role]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        company:
+          type: string
+        role:
+          $ref: '#/components/schemas/UserRole'
+        avatarUrl:
+          type: string
+          format: uri
+    AuthSession:
+      type: object
+      required: [token, expiresAt, user]
+      properties:
+        token:
+          type: string
+          description: Bearer token sent on later requests.
+        expiresAt:
+          type: string
+          format: date-time
+        user:
+          $ref: '#/components/schemas/AccountUser'
+      example:
+        token: demo-token
+        expiresAt: '2026-12-01T09:00:00Z'
+        user:
+          id: usr_1001
+          name: Ada Demo
+          email: ada@acme.test
+          company: Acme Demo
+          role: owner
+    LoginRequest:
+      type: object
+      required: [email, password, remember]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+        remember:
+          type: boolean
+      example:
+        email: ada@acme.test
+        password: demo-password
+        remember: true
+    RegisterRequest:
+      type: object
+      required: [name, company, email, password]
+      properties:
+        name:
+          type: string
+        company:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+    PasswordResetRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+    PasswordResetConfirm:
+      type: object
+      required: [token, password]
+      properties:
+        token:
+          type: string
+          description: Token from the reset link.
+        password:
+          type: string
+          format: password
+    # ---- Notifications ----
+    NotificationKind:
+      type: string
+      enum: [order, refund, low_stock, customer, report]
+    AppNotification:
+      type: object
+      required: [id, kind, title, createdAt, read]
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/NotificationKind'
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        read:
+          type: boolean
+        link:
+          type: string
+          description: In-app route to open when the notification is clicked.
+      example:
+        id: ntf_101
+        kind: refund
+        title: Order #4987 was refunded in full
+        createdAt: '2026-11-12T08:30:00Z'
+        read: false
+        link: /orders
+    # ---- Onboarding ----
+    TeamSize:
+      type: string
+      enum: ['1-10', '11-50', '51-200', '200+']
+    OnboardingGoal:
+      type: string
+      enum: [sales, inventory, customers, reporting, pricing]
+    DataSource:
+      type: string
+      enum: [store-api, csv, sample]
+    OnboardingData:
+      type: object
+      required: [workspace, teamSize, goals, dataSource, invites]
+      properties:
+        workspace:
+          type: string
+        teamSize:
+          $ref: '#/components/schemas/TeamSize'
+        goals:
+          type: array
+          items:
+            $ref: '#/components/schemas/OnboardingGoal'
+        dataSource:
+          $ref: '#/components/schemas/DataSource'
+        invites:
+          type: array
+          description: Teammate emails to invite; empty strings are ignored.
+          items:
+            type: string
+      example:
+        workspace: Acme Demo
+        teamSize: 11-50
+        goals: [sales, inventory]
+        dataSource: sample
+        invites: [grace@acme.test, '']
+    # ---- Settings ----
+    Profile:
+      type: object
+      required: [name, email, company, jobTitle, timezone, language]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        company:
+          type: string
+        jobTitle:
+          type: string
+        timezone:
+          type: string
+          example: Europe/Berlin
+        language:
+          type: string
+          example: en
+      example:
+        name: Ada Demo
+        email: ada@acme.test
+        company: Acme Demo
+        jobTitle: Head of Finance
+        timezone: Europe/Berlin
+        language: en
+    NotificationPrefs:
+      type: object
+      required: [weeklyReport, lowStockAlerts, refundAlerts, newOrders, productUpdates, lowStockThreshold, channel]
+      properties:
+        weeklyReport:
+          type: boolean
+        lowStockAlerts:
+          type: boolean
+        refundAlerts:
+          type: boolean
+        newOrders:
+          type: boolean
+        productUpdates:
+          type: boolean
+        lowStockThreshold:
+          type: number
+          description: Units left at or below which low-stock alerts fire.
+        channel:
+          type: string
+          enum: [email, slack, both]
+    ActiveSession:
+      type: object
+      required: [id, device, location, lastSeen, current]
+      properties:
+        id:
+          type: string
+        device:
+          type: string
+        location:
+          type: string
+        lastSeen:
+          type: string
+          format: date-time
+        current:
+          type: boolean
+    SecuritySettings:
+      type: object
+      required: [twoFactorEnabled, sessions]
+      properties:
+        twoFactorEnabled:
+          type: boolean
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActiveSession'
+    PasswordChange:
+      type: object
+      required: [current, next]
+      properties:
+        current:
+          type: string
+          format: password
+        next:
+          type: string
+          format: password
+    # ---- Team ----
+    AssignableRole:
+      type: string
+      description: Any role except owner.
+      enum: [admin, staff, viewer]
+    TeamMember:
+      type: object
+      required: [id, name, email, role, lastActiveAt, joinedAt, twoFactorEnabled]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/UserRole'
+        avatarUrl:
+          type: string
+        lastActiveAt:
+          type: [string, 'null']
+          format: date-time
+          description: null if the member never signed in.
+        joinedAt:
+          type: string
+          format: date-time
+        twoFactorEnabled:
+          type: boolean
+    TeamInvite:
+      type: object
+      required: [id, email, role, invitedBy, sentAt, expiresAt]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/AssignableRole'
+        invitedBy:
+          type: string
+          description: Name of the member who sent it.
+        sentAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+    TeamSeats:
+      type: object
+      required: [used, limit]
+      properties:
+        used:
+          type: integer
+          description: Members plus pending invitations.
+        limit:
+          type: [integer, 'null']
+          description: 'Always null: Emporia has no seat limit.'
+    Team:
+      type: object
+      required: [members, invites, seats]
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamMember'
+        invites:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamInvite'
+        seats:
+          $ref: '#/components/schemas/TeamSeats'
+      example:
+        members:
+          - id: usr_demo
+            name: Alex Morgan
+            email: demo@emporia.app
+            role: owner
+            lastActiveAt: '2026-11-13T09:00:00Z'
+            joinedAt: '2025-05-22T10:00:00Z'
+            twoFactorEnabled: true
+        invites:
+          - id: inv_jordan
+            email: jordan.lee@emporia.app
+            role: staff
+            invitedBy: Priya Raman
+            sentAt: '2026-11-11T09:00:00Z'
+            expiresAt: '2026-11-18T09:00:00Z'
+        seats:
+          used: 2
+          limit: 10
+    InviteMemberRequest:
+      type: object
+      required: [email, role]
+      properties:
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/AssignableRole'
+    UpdateMemberRequest:
+      type: object
+      required: [role]
+      properties:
+        role:
+          $ref: '#/components/schemas/AssignableRole'
+    # ---- Developers ----
+    ApiKeyAccess:
+      type: string
+      enum: [read, write]
+    ApiKey:
+      type: object
+      description: An API key. The secret is never returned here, only its first 12 characters.
+      required: [id, name, prefix, access, createdAt, createdBy, lastUsedAt, expiresAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          maxLength: 40
+        prefix:
+          type: string
+          description: First 12 characters of the secret, shown as `pk_live_3fA9••••`.
+          example: pk_live_3fA9
+        access:
+          $ref: '#/components/schemas/ApiKeyAccess'
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+          description: Name of the member who created the key.
+        lastUsedAt:
+          type: [string, 'null']
+          format: date-time
+        expiresAt:
+          type: [string, 'null']
+          format: date-time
+          description: Null when the key does not expire. A date in the past means the key is expired.
+    WebhookEvent:
+      type: string
+      enum:
+        - order.created
+        - order.paid
+        - order.shipped
+        - order.refunded
+        - order.cancelled
+        - product.created
+        - product.updated
+        - inventory.low_stock
+        - customer.created
+    WebhookDelivery:
+      type: object
+      required: [id, event, status, statusCode, durationMs, at]
+      properties:
+        id:
+          type: string
+        event:
+          $ref: '#/components/schemas/WebhookEvent'
+        status:
+          type: string
+          enum: [succeeded, failed]
+        statusCode:
+          type: integer
+          description: HTTP status the endpoint answered with.
+          example: 200
+        durationMs:
+          type: integer
+        at:
+          type: string
+          format: date-time
+    Webhook:
+      type: object
+      required: [id, url, description, events, enabled, createdAt, lastDelivery]
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+          format: uri
+          description: Always `https://`.
+        description:
+          type: string
+        events:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/WebhookEvent'
+        enabled:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        lastDelivery:
+          oneOf:
+            - $ref: '#/components/schemas/WebhookDelivery'
+            - type: 'null'
+    Developers:
+      type: object
+      required: [keys, webhooks]
+      properties:
+        keys:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ApiKey'
+        webhooks:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/Webhook'
+      example:
+        keys:
+          - id: key_prod
+            name: Production backend
+            prefix: pk_live_3fA9
+            access: write
+            createdAt: '2026-04-28T09:00:00Z'
+            createdBy: Alex Morgan
+            lastUsedAt: '2026-11-14T13:00:00Z'
+            expiresAt: null
+        webhooks:
+          - id: whk_crm
+            url: https://api.acme-crm.example/hooks/emporia
+            description: Sync customers and new orders to the CRM
+            events: [customer.created, order.created]
+            enabled: true
+            createdAt: '2026-06-17T09:00:00Z'
+            lastDelivery:
+              id: dlv_crm_1
+              event: order.created
+              status: succeeded
+              statusCode: 200
+              durationMs: 182
+              at: '2026-11-14T13:00:00Z'
+    CreateApiKeyRequest:
+      type: object
+      required: [name, access, expiresInDays]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        access:
+          $ref: '#/components/schemas/ApiKeyAccess'
+        expiresInDays:
+          type: [integer, 'null']
+          enum: [30, 90, 365, null]
+          description: Null = the key does not expire.
+    CreatedApiKey:
+      type: object
+      required: [developers, secret]
+      properties:
+        developers:
+          $ref: '#/components/schemas/Developers'
+        secret:
+          type: string
+          description: Full secret (`pk_live_` + 32 characters). Returned only by this call and never stored.
+          example: pk_live_3fA9xK2mQ7vLw0ZpR8dTn5BcY1hGe4Sj
+    WebhookRequest:
+      type: object
+      required: [url, description, events]
+      properties:
+        url:
+          type: string
+          format: uri
+          description: Must be an `https://` URL.
+        description:
+          type: string
+        events:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/WebhookEvent'
+    UpdateWebhookRequest:
+      type: object
+      description: Any subset of the fields. Send only `enabled` to switch the endpoint on or off.
+      properties:
+        url:
+          type: string
+          format: uri
+        description:
+          type: string
+        events:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/WebhookEvent'
+        enabled:
+          type: boolean
+    # ---- Orders ----
+    # Amounts are integers in euro cents.
+    OrderStatus:
+      type: string
+      enum: [pending, paid, fulfilled, refunded, cancelled]
+    PaymentStatus:
+      type: string
+      enum: [pending, paid, refunded, voided]
+    SalesChannel:
+      type: string
+      enum: [online_store, marketplace, social, pos]
+    OverviewPeriod:
+      type: string
+      enum: ['7d', '30d', '90d', '12m']
+      default: 30d
+    OverviewKpi:
+      type: object
+      required: [id, value, previous, delta, spark]
+      properties:
+        id:
+          type: string
+          enum: [revenue, orders, averageOrderValue, returningRate, refunds]
+        value:
+          type: number
+          description: Euro cents for `revenue`, `averageOrderValue` and `refunds`; a count for `orders`; a percentage from 0 to 100 for `returningRate`.
+        previous:
+          type: number
+          description: The same value in the previous period.
+        delta:
+          type: number
+          description: Change against the previous period, in percent (percentage points for `returningRate`).
+        spark:
+          type: array
+          description: The value for each point of the revenue series, for the small chart in the card.
+          items:
+            type: number
+    OverviewRevenuePoint:
+      type: object
+      required: [date, revenue, previousRevenue, orders]
+      properties:
+        date:
+          type: string
+          format: date
+          description: First day of the point.
+        revenue:
+          type: integer
+          description: Net revenue in euro cents.
+        previousRevenue:
+          type: integer
+          description: Revenue of the matching point in the previous period.
+        orders:
+          type: integer
+    OverviewChannel:
+      type: object
+      required: [channel, revenue, orders]
+      properties:
+        channel:
+          $ref: '#/components/schemas/SalesChannel'
+        revenue:
+          type: integer
+        orders:
+          type: integer
+    OverviewCategory:
+      type: object
+      required: [category, revenue]
+      properties:
+        category:
+          type: string
+        revenue:
+          type: integer
+          description: Product sales in euro cents, after discounts and refunds, without shipping and tax.
+    OverviewTopProduct:
+      type: object
+      required: [productId, name, category, units, revenue, exists]
+      properties:
+        productId:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        units:
+          type: integer
+        revenue:
+          type: integer
+          description: Same meaning as in `OverviewCategory`.
+        exists:
+          type: boolean
+          description: False when the product was deleted (it stays in past orders but has no page).
+    OverviewShipOrder:
+      type: object
+      required: [id, number, createdAt, customerName, total, items]
+      properties:
+        id:
+          type: string
+        number:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        customerName:
+          type: string
+        total:
+          type: integer
+          description: Euro cents.
+        items:
+          type: integer
+          description: Units in the order.
+    OverviewLowStockItem:
+      type: object
+      required: [sku, productId, productName, variantTitle, quantity]
+      properties:
+        sku:
+          type: string
+        productId:
+          type: string
+        productName:
+          type: string
+        variantTitle:
+          type: string
+        quantity:
+          type: integer
+    OverviewTopDiscount:
+      type: object
+      required: [code, orders, discountTotal]
+      properties:
+        code:
+          type: string
+        orders:
+          type: integer
+          description: Orders of the period that used the code.
+        discountTotal:
+          type: integer
+          description: Discount given in those orders, in euro cents (0 for free shipping).
+    Overview:
+      type: object
+      required: [period, from, to, granularity, kpis, revenueSeries, channels, categories, topProducts, toShip, lowStock, topDiscounts]
+      properties:
+        period:
+          $ref: '#/components/schemas/OverviewPeriod'
+        from:
+          type: string
+          format: date
+          description: First day of the period.
+        to:
+          type: string
+          format: date
+          description: Last day of the period (today).
+        granularity:
+          type: string
+          enum: [day, week]
+        kpis:
+          type: array
+          items:
+            $ref: '#/components/schemas/OverviewKpi'
+        revenueSeries:
+          type: array
+          items:
+            $ref: '#/components/schemas/OverviewRevenuePoint'
+        channels:
+          type: array
+          description: Revenue per sales channel, highest first. Adds up to the revenue KPI.
+          items:
+            $ref: '#/components/schemas/OverviewChannel'
+        categories:
+          type: array
+          description: Highest first.
+          items:
+            $ref: '#/components/schemas/OverviewCategory'
+        topProducts:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/OverviewTopProduct'
+        toShip:
+          type: object
+          required: [total, orders]
+          properties:
+            total:
+              type: integer
+              description: Paid orders not fulfilled yet.
+            orders:
+              type: array
+              maxItems: 5
+              description: The most recent ones.
+              items:
+                $ref: '#/components/schemas/OverviewShipOrder'
+        lowStock:
+          type: object
+          required: [total, threshold, items]
+          properties:
+            total:
+              type: integer
+              description: Variants of active products at or below the threshold.
+            threshold:
+              type: integer
+            items:
+              type: array
+              maxItems: 5
+              description: The scarcest ones.
+              items:
+                $ref: '#/components/schemas/OverviewLowStockItem'
+        topDiscounts:
+          type: array
+          maxItems: 5
+          description: Most used first.
+          items:
+            $ref: '#/components/schemas/OverviewTopDiscount'
+    OrderTab:
+      type: string
+      enum: [all, unfulfilled, unpaid, fulfilled, refunded, cancelled]
+    OrderSummary:
+      type: object
+      required: [id, number, createdAt, customerName, customerEmail, channel, status, paymentStatus, itemCount, total, refunded]
+      properties:
+        id:
+          type: string
+          example: ord_1001
+        number:
+          type: integer
+          description: Number shown to the customer, from 1001 up (displayed as "#1001").
+        createdAt:
+          type: string
+          format: date-time
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+          format: email
+        channel:
+          $ref: '#/components/schemas/SalesChannel'
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        paymentStatus:
+          $ref: '#/components/schemas/PaymentStatus'
+        itemCount:
+          type: integer
+          description: Pieces in the order (sum of the quantities).
+        total:
+          type: integer
+          description: subtotal - discount + shipping + tax.
+        refunded:
+          type: integer
+          description: Already refunded, possibly in part.
+    OrderPage:
+      type: object
+      required: [items, total, page, pageSize, counts]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderSummary'
+        total:
+          type: integer
+          description: Orders matching every filter, the tab included.
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        counts:
+          type: object
+          description: Orders per tab with the other filters applied (the `tab` filter is ignored).
+          required: [all, unfulfilled, unpaid, fulfilled, refunded, cancelled]
+          properties:
+            all:
+              type: integer
+            unfulfilled:
+              type: integer
+            unpaid:
+              type: integer
+            fulfilled:
+              type: integer
+            refunded:
+              type: integer
+            cancelled:
+              type: integer
+    OrderLine:
+      type: object
+      required: [productId, productName, variantTitle, sku, quantity, unitPrice, lineTotal]
+      properties:
+        productId:
+          type: string
+        productName:
+          type: string
+        variantTitle:
+          type: string
+          description: For example "M / Black"; "Default" for products without options.
+        sku:
+          type: string
+        quantity:
+          type: integer
+        unitPrice:
+          type: integer
+        lineTotal:
+          type: integer
+    OrderCustomer:
+      type: object
+      required: [id, name, email, country, ordersCount, totalSpent]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        country:
+          type: string
+          description: ISO 3166-1 alpha-2 code.
+        ordersCount:
+          type: integer
+          description: All the orders of the customer.
+        totalSpent:
+          type: integer
+          description: Spent on paid or fulfilled orders, net of refunds.
+    ShippingAddress:
+      type: object
+      required: [name, line1, postalCode, city, country, countryName]
+      properties:
+        name:
+          type: string
+        line1:
+          type: string
+        line2:
+          type: string
+        postalCode:
+          type: string
+        city:
+          type: string
+        region:
+          type: string
+          description: State, province or county, where it is used.
+        country:
+          type: string
+          description: ISO 3166-1 alpha-2 code.
+        countryName:
+          type: string
+    OrderEventType:
+      type: string
+      enum: [created, paid, fulfilled, refunded, cancelled, note]
+    OrderEvent:
+      type: object
+      required: [id, type, at, message]
+      properties:
+        id:
+          type: string
+        type:
+          $ref: '#/components/schemas/OrderEventType'
+        at:
+          type: string
+          format: date-time
+        message:
+          type: string
+          description: Text ready to show, for example "Shipped with DHL".
+        carrier:
+          type: string
+          description: Only on `fulfilled`.
+        trackingNumber:
+          type: string
+          description: Only on `fulfilled`.
+        notifiedCustomer:
+          type: boolean
+          description: Only on `fulfilled`.
+        amount:
+          type: integer
+          description: Only on `refunded`, in cents.
+        reason:
+          type: string
+          description: On `refunded` and `cancelled`.
+        restocked:
+          type: boolean
+          description: Whether the items went back in stock (`refunded` and `cancelled`).
+    OrderDetail:
+      description: An order summary plus everything the order page shows.
+      allOf:
+        - $ref: '#/components/schemas/OrderSummary'
+        - type: object
+          required: [subtotal, discount, shipping, tax, net, refundable, lines, customer, shippingAddress, events]
+          properties:
+            subtotal:
+              type: integer
+            discount:
+              type: integer
+            discountCode:
+              type: string
+            shipping:
+              type: integer
+            tax:
+              type: integer
+            net:
+              type: integer
+              description: total - refunded.
+            refundable:
+              type: integer
+              description: What can still be refunded; 0 when the order cannot be refunded.
+            lines:
+              type: array
+              items:
+                $ref: '#/components/schemas/OrderLine'
+            customer:
+              $ref: '#/components/schemas/OrderCustomer'
+            shippingAddress:
+              $ref: '#/components/schemas/ShippingAddress'
+            events:
+              type: array
+              description: History, oldest first.
+              items:
+                $ref: '#/components/schemas/OrderEvent'
+    FulfillRequest:
+      type: object
+      required: [carrier, trackingNumber, notifyCustomer]
+      properties:
+        carrier:
+          type: string
+          example: DHL
+        trackingNumber:
+          type: string
+        notifyCustomer:
+          type: boolean
+          description: Email the customer the tracking link.
+    RefundRequest:
+      type: object
+      required: [amount, reason, restock]
+      properties:
+        amount:
+          type: integer
+          minimum: 1
+          description: In cents, at most the order's `refundable`.
+        reason:
+          type: string
+          description: May be empty.
+        restock:
+          type: boolean
+          description: |
+            Put the refunded items back in stock: all the units for a full refund, a share of them
+            for a partial one (never the same unit twice).
+    CancelRequest:
+      type: object
+      required: [reason, restock]
+      properties:
+        reason:
+          type: string
+          description: May be empty.
+        restock:
+          type: boolean
+          description: Put the items back in stock.
+    FulfillManyResult:
+      type: object
+      required: [fulfilled, skipped]
+      properties:
+        fulfilled:
+          type: array
+          items:
+            type: string
+          description: Ids of the orders that shipped.
+        skipped:
+          type: array
+          items:
+            type: object
+            required: [id, reason]
+            properties:
+              id:
+                type: string
+              reason:
+                type: string
+    ProductStatus:
+      type: string
+      enum: [active, draft, archived]
+    ProductTab:
+      type: string
+      enum: [all, active, draft, archived]
+    ProductSummary:
+      type: object
+      required: [id, name, sku, category, status, priceMin, priceMax, stock, variantCount, lowVariants, outVariants, sold]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        sku:
+          type: string
+        category:
+          type: string
+        status:
+          $ref: '#/components/schemas/ProductStatus'
+        priceMin:
+          type: integer
+          description: Lowest price among the product and its variants, in cents.
+        priceMax:
+          type: integer
+          description: Highest price, in cents (equal to `priceMin` when all variants cost the same).
+        compareAtPrice:
+          type: integer
+          description: Strike-through price in cents, only when the product is on sale.
+        stock:
+          type: integer
+          description: Units in stock, summed over the variants.
+        variantCount:
+          type: integer
+        lowVariants:
+          type: integer
+          description: Variants with units left, but at or under the low-stock threshold.
+        outVariants:
+          type: integer
+          description: Variants with no units.
+        sold:
+          type: integer
+          description: Units sold, from paid or fulfilled orders.
+    ProductPage:
+      type: object
+      required: [items, total, page, pageSize, counts, lowStockThreshold]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductSummary'
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        counts:
+          type: object
+          description: Products per tab with the other filters applied (the tab itself excluded).
+          required: [all, active, draft, archived]
+          properties:
+            all:
+              type: integer
+            active:
+              type: integer
+            draft:
+              type: integer
+            archived:
+              type: integer
+        lowStockThreshold:
+          type: integer
+          description: Units at or under which a variant counts as low (5 when the preference is not set).
+    ProductOption:
+      type: object
+      required: [name, values]
+      properties:
+        name:
+          type: string
+          maxLength: 30
+          example: Size
+        values:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 30
+          example: [S, M, L]
+    ProductVariantInput:
+      type: object
+      required: [sku, options, price, stock]
+      properties:
+        sku:
+          type: string
+          maxLength: 40
+          pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'
+        options:
+          type: object
+          description: One value for every option of the product, keyed by option name. Empty without options.
+          additionalProperties:
+            type: string
+          example:
+            Size: M
+        price:
+          type: [integer, 'null']
+          minimum: 1
+          description: In cents; null means the product price.
+        stock:
+          type: integer
+          minimum: 0
+    ProductVariantDetail:
+      allOf:
+        - $ref: '#/components/schemas/ProductVariantInput'
+        - type: object
+          required: [title]
+          properties:
+            title:
+              type: string
+              description: Values joined with " / " (for example `M / Black`); `Default` without options.
+    ProductInput:
+      type: object
+      required: [name, description, category, status, price, compareAtPrice, cost, sku, options, variants]
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 2000
+          description: May be empty.
+        category:
+          type: string
+        status:
+          $ref: '#/components/schemas/ProductStatus'
+        price:
+          type: integer
+          minimum: 1
+          description: In cents, tax excluded.
+        compareAtPrice:
+          type: [integer, 'null']
+          description: Strike-through price in cents; when set it must be greater than `price`.
+        cost:
+          type: integer
+          minimum: 0
+          description: Cost per item, in cents.
+        sku:
+          type: string
+          maxLength: 40
+          pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'
+        options:
+          type: array
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/ProductOption'
+        variants:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: |
+            One per combination sold (not necessarily all of them). Without options there is exactly
+            one variant with empty `options`.
+          items:
+            $ref: '#/components/schemas/ProductVariantInput'
+    ProductRecentOrder:
+      type: object
+      required: [id, number, createdAt, status, paymentStatus, quantity]
+      properties:
+        id:
+          type: string
+        number:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        paymentStatus:
+          $ref: '#/components/schemas/PaymentStatus'
+        quantity:
+          type: integer
+          description: Units of this product in the order.
+    ProductStats:
+      type: object
+      required: [unitsSold, revenue, ordersCount, recentOrders]
+      properties:
+        unitsSold:
+          type: integer
+          description: From paid or fulfilled orders.
+        revenue:
+          type: integer
+          description: In cents, before order discounts.
+        ordersCount:
+          type: integer
+          description: Orders that contain the product, whatever their status.
+        recentOrders:
+          type: array
+          description: The latest orders, newest first (at most 5).
+          items:
+            $ref: '#/components/schemas/ProductRecentOrder'
+    ProductDetail:
+      allOf:
+        - $ref: '#/components/schemas/ProductInput'
+        - type: object
+          required: [id, variants, createdAt, stats]
+          properties:
+            id:
+              type: string
+            variants:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProductVariantDetail'
+            createdAt:
+              type: string
+              format: date-time
+            stats:
+              $ref: '#/components/schemas/ProductStats'
+    ProductBulkResult:
+      type: object
+      required: [done, skipped]
+      properties:
+        done:
+          type: array
+          items:
+            type: string
+          description: Ids of the products that changed.
+        skipped:
+          type: array
+          items:
+            type: object
+            required: [id, reason]
+            properties:
+              id:
+                type: string
+              reason:
+                type: string
+    InventoryTab:
+      type: string
+      enum: [all, low, out]
+    StockLevel:
+      type: string
+      description: '`out` has no units, `low` has units but no more than the threshold.'
+      enum: [in_stock, low, out]
+    InventoryItem:
+      type: object
+      description: One variant.
+      required: [sku, productId, productName, variantTitle, category, available, committed, incoming, level]
+      properties:
+        sku:
+          type: string
+        productId:
+          type: string
+        productName:
+          type: string
+        variantTitle:
+          type: string
+          description: For example `M / Black`; `Default` when the product has no options.
+        category:
+          type: string
+        available:
+          type: integer
+          description: Units in stock.
+        committed:
+          type: integer
+          description: Units in paid orders that have not shipped yet.
+        incoming:
+          description: A reorder that has not arrived yet; null when there is none.
+          oneOf:
+            - $ref: '#/components/schemas/IncomingStock'
+            - type: 'null'
+        level:
+          $ref: '#/components/schemas/StockLevel'
+    IncomingStock:
+      type: object
+      required: [quantity, expectedAt]
+      properties:
+        quantity:
+          type: integer
+        expectedAt:
+          type: string
+          format: date-time
+    InventoryPage:
+      type: object
+      required: [items, total, page, pageSize, counts, lowStockThreshold, product]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InventoryItem'
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        counts:
+          type: object
+          description: Variants per tab with the other filters applied (the tab itself excluded).
+          required: [all, low, out]
+          properties:
+            all:
+              type: integer
+            low:
+              type: integer
+            out:
+              type: integer
+        lowStockThreshold:
+          type: integer
+          description: Units at or under which a variant counts as low (5 when the preference is not set).
+        product:
+          description: The product of the `product` filter, when it is set and exists; otherwise null.
+          oneOf:
+            - type: object
+              required: [id, name]
+              properties:
+                id:
+                  type: string
+                name:
+                  type: string
+            - type: 'null'
+    AdjustMode:
+      type: string
+      enum: [add, remove, set]
+    AdjustReason:
+      type: string
+      enum: [received, correction, damaged, returned, other]
+    AdjustRequest:
+      type: object
+      required: [mode, quantity, reason, note]
+      properties:
+        mode:
+          $ref: '#/components/schemas/AdjustMode'
+        quantity:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          description: To add, to remove, or the new stock with `set`.
+        reason:
+          $ref: '#/components/schemas/AdjustReason'
+        note:
+          type: string
+          maxLength: 200
+          description: Optional; send an empty string for none.
+    AddStockManyRequest:
+      type: object
+      required: [skus, quantity, reason, note]
+      properties:
+        skus:
+          type: array
+          minItems: 1
+          items:
+            type: string
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        reason:
+          $ref: '#/components/schemas/AdjustReason'
+        note:
+          type: string
+          maxLength: 200
+    InventoryBulkResult:
+      type: object
+      required: [done, skipped]
+      properties:
+        done:
+          type: array
+          items:
+            type: string
+          description: SKUs of the variants that changed.
+        skipped:
+          type: array
+          items:
+            type: object
+            required: [sku, reason]
+            properties:
+              sku:
+                type: string
+              reason:
+                type: string
+    MovementKind:
+      type: string
+      description: |
+        `sale` takes units out for an order; `refund` and `cancellation` put them back (restock);
+        `adjustment` is a manual correction.
+      enum: [sale, refund, cancellation, adjustment]
+    StockMovement:
+      type: object
+      required: [id, at, delta, kind, user]
+      properties:
+        id:
+          type: string
+        at:
+          type: string
+          format: date-time
+        delta:
+          type: integer
+          description: Positive when units come in, negative when they go out.
+        kind:
+          $ref: '#/components/schemas/MovementKind'
+        reason:
+          $ref: '#/components/schemas/AdjustReason'
+        note:
+          type: string
+        orderId:
+          type: string
+          description: The order of a sale, refund or cancellation.
+        orderNumber:
+          type: integer
+        user:
+          type: [string, 'null']
+          description: Who did it; null for sales.
+    InventoryHistory:
+      type: object
+      required: [item, movements, total]
+      properties:
+        item:
+          $ref: '#/components/schemas/InventoryItem'
+        movements:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/StockMovement'
+        total:
+          type: integer
+          description: How many movements exist in total.
+    CustomerSegmentTag:
+      type: string
+      description: A segment a customer belongs to; segments can overlap.
+      enum: [new, returning, vip, at_risk, subscribed]
+    CustomerNote:
+      type: object
+      description: Internal note, visible only to the team.
+      required: [id, text, author, createdAt]
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+        author:
+          description: Name of the member who wrote it.
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+    CustomerSummary:
+      type: object
+      description: One row of the list. Amounts are in cents.
+      required: [id, name, email, country, createdAt, marketingOptIn, tags, segments, orders, totalSpent, lastOrderAt]
+      properties:
+        id:
+          type: string
+          example: cus_001
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        country:
+          type: string
+          description: ISO 3166-1 alpha-2 code.
+        createdAt:
+          type: string
+          format: date-time
+          description: Customer since.
+        marketingOptIn:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+        segments:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerSegmentTag'
+        orders:
+          type: integer
+          description: All their orders, whatever the status.
+        totalSpent:
+          type: integer
+          description: Spent in paid or fulfilled orders, minus refunds.
+        lastOrderAt:
+          type: [string, 'null']
+          format: date-time
+    CustomerPage:
+      type: object
+      required: [items, total, page, pageSize, counts, vipThreshold]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerSummary'
+        total:
+          type: integer
+          description: Customers matching every filter, the segment included.
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        counts:
+          type: object
+          description: Customers per segment with the other filters applied (the `segment` filter is ignored).
+          required: [all, new, returning, vip, at_risk, subscribed]
+          properties:
+            all:
+              type: integer
+            new:
+              type: integer
+            returning:
+              type: integer
+            vip:
+              type: integer
+            at_risk:
+              type: integer
+            subscribed:
+              type: integer
+        vipThreshold:
+          type: integer
+          description: Smallest total spent, in cents, that counts as VIP now; 0 when nobody has spent yet.
+    CustomerOrder:
+      type: object
+      required: [id, number, createdAt, status, paymentStatus, total, refunded]
+      properties:
+        id:
+          type: string
+          example: ord_1001
+        number:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        paymentStatus:
+          $ref: '#/components/schemas/PaymentStatus'
+        total:
+          type: integer
+        refunded:
+          type: integer
+    CustomerStats:
+      type: object
+      required: [orders, totalSpent, averageOrder, lastOrderAt]
+      properties:
+        orders:
+          type: integer
+        totalSpent:
+          type: integer
+        averageOrder:
+          type: integer
+          description: Total spent divided by their paid or fulfilled orders; 0 when there are none.
+        lastOrderAt:
+          type: [string, 'null']
+          format: date-time
+    CustomerDetail:
+      type: object
+      required: [id, name, email, country, createdAt, marketingOptIn, tags, segments, stats, orders, address, notes]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        country:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        marketingOptIn:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+        segments:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerSegmentTag'
+        stats:
+          $ref: '#/components/schemas/CustomerStats'
+        orders:
+          type: array
+          description: Newest first.
+          items:
+            $ref: '#/components/schemas/CustomerOrder'
+        address:
+          description: Shipping address of the latest order; null when there are no orders.
+          oneOf:
+            - $ref: '#/components/schemas/ShippingAddress'
+            - type: 'null'
+        notes:
+          type: array
+          description: Newest first.
+          items:
+            $ref: '#/components/schemas/CustomerNote'
+    CustomerInput:
+      type: object
+      required: [name, email, country]
+      properties:
+        name:
+          type: string
+          maxLength: 80
+        email:
+          type: string
+          format: email
+        country:
+          type: string
+          description: ISO 3166-1 alpha-2 code, one of `/customers/countries`.
+    AddTagManyRequest:
+      type: object
+      required: [ids, tag]
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+        tag:
+          type: string
+          example: press
+    CustomerBulkResult:
+      type: object
+      required: [done, skipped]
+      properties:
+        done:
+          type: array
+          items:
+            type: string
+        skipped:
+          type: array
+          items:
+            type: object
+            required: [id, reason]
+            properties:
+              id:
+                type: string
+              reason:
+                type: string
+    DiscountType:
+      type: string
+      enum: [percent, fixed, free_shipping]
+    DiscountStatus:
+      type: string
+      enum: [active, scheduled, expired, disabled]
+    DiscountScopeView:
+      type: object
+      required: [kind, categories, products]
+      properties:
+        kind:
+          type: string
+          enum: [all, categories, products]
+        categories:
+          type: array
+          description: Only with `kind` categories.
+          items:
+            type: string
+        products:
+          type: array
+          description: Only with `kind` products, with their names.
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+    DiscountSummary:
+      type: object
+      required:
+        - code
+        - type
+        - value
+        - status
+        - disabled
+        - appliesTo
+        - minSubtotal
+        - minQuantity
+        - usageCount
+        - usageLimit
+        - oncePerCustomer
+        - startsAt
+        - endsAt
+        - revenue
+        - discountTotal
+      properties:
+        code:
+          type: string
+          example: SPRING15
+        type:
+          $ref: '#/components/schemas/DiscountType'
+        value:
+          type: integer
+          description: Percentage (1-100) for `percent`, euro cents for `fixed`, 0 for `free_shipping`.
+        status:
+          $ref: '#/components/schemas/DiscountStatus'
+        disabled:
+          type: boolean
+          description: Turned off by hand (wins over the dates).
+        appliesTo:
+          $ref: '#/components/schemas/DiscountScopeView'
+        minSubtotal:
+          type: [integer, 'null']
+          description: Minimum cart amount before the discount, in euro cents. Null = none.
+        minQuantity:
+          type: [integer, 'null']
+          description: Minimum number of items. Null = none.
+        usageCount:
+          type: integer
+          description: Orders with this code, whatever their status.
+        usageLimit:
+          type: [integer, 'null']
+          description: Null = unlimited.
+        oncePerCustomer:
+          type: boolean
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: [string, 'null']
+          format: date-time
+          description: Null = does not end.
+        revenue:
+          type: integer
+          description: Paid or fulfilled orders with the code, minus refunds, in euro cents.
+        discountTotal:
+          type: integer
+          description: Discount given in the same orders, in euro cents (0 for free shipping).
+    DiscountPage:
+      type: object
+      required: [items, total, page, pageSize, counts]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiscountSummary'
+        total:
+          type: integer
+          description: Codes matching every filter, the tab included.
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        counts:
+          type: object
+          description: Codes per tab with the search applied (the `tab` filter is ignored).
+          required: [all, active, scheduled, expired, disabled]
+          properties:
+            all:
+              type: integer
+            active:
+              type: integer
+            scheduled:
+              type: integer
+            expired:
+              type: integer
+            disabled:
+              type: integer
+    DiscountOrder:
+      type: object
+      required: [id, number, createdAt, customerName, status, paymentStatus, total, refunded, discount]
+      properties:
+        id:
+          type: string
+          example: ord_1042
+        number:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        customerName:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        paymentStatus:
+          $ref: '#/components/schemas/PaymentStatus'
+        total:
+          type: integer
+        refunded:
+          type: integer
+        discount:
+          type: integer
+    DiscountDetail:
+      allOf:
+        - $ref: '#/components/schemas/DiscountSummary'
+        - type: object
+          required: [orders, recentOrders]
+          properties:
+            orders:
+              type: integer
+              description: Orders that used the code (same as `usageCount`).
+            recentOrders:
+              type: array
+              description: The latest 10 orders, newest first.
+              items:
+                $ref: '#/components/schemas/DiscountOrder'
+    DiscountInput:
+      type: object
+      required:
+        - code
+        - type
+        - value
+        - scope
+        - categories
+        - productIds
+        - minSubtotal
+        - minQuantity
+        - usageLimit
+        - oncePerCustomer
+        - startsAt
+        - endsAt
+      properties:
+        code:
+          type: string
+          description: 3 to 24 capital letters, numbers and single dashes. Can't change after creation.
+          example: AUTUMN15
+        type:
+          $ref: '#/components/schemas/DiscountType'
+        value:
+          type: integer
+          description: Whole percentage 1-100, euro cents above 0 and up to 100000, or 0 for free shipping.
+        scope:
+          type: string
+          enum: [all, categories, products]
+        categories:
+          type: array
+          description: At least one with `scope` categories, empty otherwise.
+          items:
+            type: string
+        productIds:
+          type: array
+          description: 1 to 25 with `scope` products, empty otherwise.
+          items:
+            type: string
+        minSubtotal:
+          type: [integer, 'null']
+          description: Euro cents. Not together with `minQuantity`.
+        minQuantity:
+          type: [integer, 'null']
+          description: 1 to 1000. Not together with `minSubtotal`.
+        usageLimit:
+          type: [integer, 'null']
+          description: At least 1, and not under the uses so far. Null = unlimited.
+        oncePerCustomer:
+          type: boolean
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: [string, 'null']
+          format: date-time
+          description: After `startsAt`. Null = does not end.
+    DiscountProductOption:
+      type: object
+      required: [id, name, sku, category]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        sku:
+          type: string
+        category:
+          type: string
+    DiscountBulkResult:
+      type: object
+      required: [done, skipped]
+      properties:
+        done:
+          type: array
+          items:
+            type: string
+        skipped:
+          type: array
+          items:
+            type: object
+            required: [code, reason]
+            properties:
+              code:
+                type: string
+              reason:
+                type: string
+    StoreDetails:
+      type: object
+      required: [name, contactEmail, currency, timezone, orderPrefix]
+      properties:
+        name:
+          type: string
+          maxLength: 60
+        contactEmail:
+          type: string
+          format: email
+        currency:
+          type: string
+          enum: [EUR]
+        timezone:
+          type: string
+          example: Europe/Rome
+        orderPrefix:
+          type: string
+          maxLength: 4
+          description: Shown before the order number, for example `#` gives `#1001`. Can be empty.
+    ShippingRate:
+      type: object
+      required: [id, name, price, freeOver]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          maxLength: 40
+        price:
+          type: integer
+          description: Euro cents, 0 for a free rate.
+        freeOver:
+          type: [integer, 'null']
+          description: Cart amount in euro cents above which the rate is free. Null = never.
+    ShippingZone:
+      type: object
+      required: [id, name, countries, restOfWorld, rates]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          maxLength: 40
+        countries:
+          type: array
+          description: ISO 3166-1 alpha-2 codes. Empty for the rest-of-world zone.
+          items:
+            type: string
+        restOfWorld:
+          type: boolean
+        rates:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/ShippingRate'
+    ShippingSettings:
+      type: object
+      required: [zones]
+      properties:
+        zones:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ShippingZone'
+    TaxRate:
+      type: object
+      required: [country, rate]
+      properties:
+        country:
+          type: string
+          example: IT
+        rate:
+          type: number
+          minimum: 0
+          maximum: 40
+          description: Percentage with at most two decimals.
+          example: 22
+    TaxSettings:
+      type: object
+      required: [pricesIncludeTax, rates]
+      properties:
+        pricesIncludeTax:
+          type: boolean
+        rates:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/TaxRate'
+    PaymentSettings:
+      type: object
+      required: [card, paypal, bankTransfer, cashOnDelivery, bankTransferInstructions]
+      properties:
+        card:
+          type: boolean
+        paypal:
+          type: boolean
+        bankTransfer:
+          type: boolean
+        cashOnDelivery:
+          type: boolean
+        bankTransferInstructions:
+          type: string
+          maxLength: 500
+    CheckoutSettings:
+      type: object
+      required: [customerAccounts, orderNotes]
+      properties:
+        customerAccounts:
+          type: string
+          enum: [optional, required]
+        orderNotes:
+          type: boolean
+    StoreSettings:
+      type: object
+      required: [details, shipping, taxes, payments, checkout]
+      properties:
+        details:
+          $ref: '#/components/schemas/StoreDetails'
+        shipping:
+          $ref: '#/components/schemas/ShippingSettings'
+        taxes:
+          $ref: '#/components/schemas/TaxSettings'
+        payments:
+          $ref: '#/components/schemas/PaymentSettings'
+        checkout:
+          $ref: '#/components/schemas/CheckoutSettings'

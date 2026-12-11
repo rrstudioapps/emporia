@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Emporia — E-commerce Admin Dashboard</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Emporia is an e-commerce admin dashboard template built with Angular, signals, Tailwind CSS and ECharts.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/x-icon" href="favicon.ico" sizes="32x32">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#c2410c">
+  <script>
+    // Apply the saved theme, accent and density before Angular boots to avoid a flash.
+    (function () {
+      try {
+        var get = function (key, fallback) { return JSON.parse(localStorage.getItem('emporia.' + key) || JSON.stringify(fallback)); };
+        var root = document.documentElement;
+        var pref = get('theme', 'system');
+        var dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) root.classList.add('dark');
+        var accent = get('accent', 'orange');
+        if (/^(indigo|blue|emerald|violet|rose)$/.test(accent)) root.setAttribute('data-accent', accent);
+        if (get('density', 'comfortable') === 'compact') root.setAttribute('data-density', 'compact');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>

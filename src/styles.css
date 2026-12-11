@@ -1,0 +1,331 @@
+@import 'tailwindcss';
+
+/*
+ * Dark mode is driven by a `.dark` class on <html> (see ThemeService),
+ * so the user can override the OS preference from the UI.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens. Every color used by components is a semantic token, so a
+ * rebrand only touches this block. Tailwind utilities are generated from
+ * them: bg-surface, text-muted, border-line, bg-accent, ...
+ */
+:root {
+  color-scheme: light;
+  --app-checkbox-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5'/%3E%3C/svg%3E");
+  --app-checkbox-dash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4.5 8h7'/%3E%3C/svg%3E");
+  --app-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23636b7a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --app-canvas: #f6f7f9;
+  --app-surface: #ffffff;
+  --app-surface-2: #f1f3f6;
+  --app-line: #e4e7ec;
+  --app-ink: #0f1419;
+  --app-ink-2: #475467;
+  --app-muted: #636b7a; /* ≥ 4.5:1 on canvas, surface and surface-2 */
+  --app-accent: #c2410c; /* white on it: 5.2:1 */
+  --app-accent-hover: #9a3412;
+  --app-accent-soft: #fff7ed;
+  --app-accent-ink: #ffffff;
+  /* Promo panel of the auth pages, same in both themes: white text stays AA on it. */
+  --app-brand-panel: #9a3412;
+  --app-good: #067a3d;
+  --app-good-soft: #e6f6ec;
+  --app-warn: #a15c00;
+  --app-warn-soft: #fff4e0;
+  --app-bad: #c52b2b;
+  --app-bad-ink: #ffffff; /* text on filled danger buttons */
+  --app-bad-soft: #fdecec;
+  --app-info: #1d5fbf;
+  --app-info-soft: #e8f1fd;
+}
+
+.dark {
+  color-scheme: dark;
+  --app-checkbox-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%230b0d12' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5'/%3E%3C/svg%3E");
+  --app-checkbox-dash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%230b0d12' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4.5 8h7'/%3E%3C/svg%3E");
+  --app-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23858d9b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --app-canvas: #0b0d12;
+  --app-surface: #12151c;
+  --app-surface-2: #1a1e27;
+  --app-line: #262b36;
+  --app-ink: #eef0f4;
+  --app-ink-2: #b4bac6;
+  --app-muted: #858d9b;
+  --app-accent: #fb923c; /* ≥ 4.5:1 on accent-soft, surface and canvas */
+  --app-accent-hover: #fdba74;
+  --app-accent-soft: #431407;
+  --app-accent-ink: #0b0d12;
+  --app-good: #3ccb7f;
+  --app-good-soft: #10291c;
+  --app-warn: #f5b84a;
+  --app-warn-soft: #2e2210;
+  --app-bad: #f47272;
+  --app-bad-ink: #0b0d12;
+  --app-bad-soft: #341616;
+  --app-info: #6aa6f8;
+  --app-info-soft: #13233b;
+}
+
+/*
+ * Accent presets (Settings → Appearance, ThemeService.accent): set on <html data-accent="…">.
+ * Orange is the default defined above. Every preset passes WCAG AA: accent text on surfaces and on
+ * its soft background, ink on accent buttons, white text on the sign-in panel.
+ */
+:root[data-accent='blue'] {
+  --app-accent: #2563eb;
+  --app-accent-hover: #1d4ed8;
+  --app-accent-soft: #eff6ff;
+  --app-brand-panel: #1d4ed8;
+}
+:root.dark[data-accent='blue'] {
+  --app-accent: #60a5fa;
+  --app-accent-hover: #93c5fd;
+  --app-accent-soft: #172554;
+}
+:root[data-accent='emerald'] {
+  --app-accent: #047857;
+  --app-accent-hover: #065f46;
+  --app-accent-soft: #ecfdf5;
+  --app-brand-panel: #065f46;
+}
+:root.dark[data-accent='emerald'] {
+  --app-accent: #34d399;
+  --app-accent-hover: #6ee7b7;
+  --app-accent-soft: #022c22;
+}
+:root[data-accent='violet'] {
+  --app-accent: #7c3aed;
+  --app-accent-hover: #6d28d9;
+  --app-accent-soft: #f5f3ff;
+  --app-brand-panel: #6d28d9;
+}
+:root.dark[data-accent='violet'] {
+  --app-accent: #a78bfa;
+  --app-accent-hover: #c4b5fd;
+  --app-accent-soft: #2e1065;
+}
+:root[data-accent='rose'] {
+  --app-accent: #be123c;
+  --app-accent-hover: #9f1239;
+  --app-accent-soft: #fff1f2;
+  --app-brand-panel: #9f1239;
+}
+:root.dark[data-accent='rose'] {
+  --app-accent: #fb7185;
+  --app-accent-hover: #fda4af;
+  --app-accent-soft: #4c0519;
+}
+:root[data-accent='indigo'] {
+  --app-accent: #4f46e5;
+  --app-accent-hover: #4338ca;
+  --app-accent-soft: #eef0ff;
+  --app-brand-panel: #4338ca;
+}
+:root.dark[data-accent='indigo'] {
+  --app-accent: #8a83ff;
+  --app-accent-hover: #a29dff;
+  --app-accent-soft: #221f45;
+}
+
+/* Compact density (Settings → Appearance, ThemeService.density): shorter controls and table rows. */
+:root[data-density='compact'] {
+  .btn, .btn-primary, .btn-secondary, .btn-ghost, .btn-danger { height: 2rem; padding-inline: 0.75rem; }
+  .btn-icon { height: 2rem; width: 2rem; }
+  .input { height: 2rem; }
+  .table th, .table td { padding-block: 0.5rem; }
+  .card-header { padding-block: 0.75rem; }
+}
+
+@theme inline {
+  --color-canvas: var(--app-canvas);
+  --color-surface: var(--app-surface);
+  --color-surface-2: var(--app-surface-2);
+  --color-line: var(--app-line);
+  --color-ink: var(--app-ink);
+  --color-ink-2: var(--app-ink-2);
+  --color-muted: var(--app-muted);
+  --color-accent: var(--app-accent);
+  --color-accent-hover: var(--app-accent-hover);
+  --color-accent-soft: var(--app-accent-soft);
+  --color-accent-ink: var(--app-accent-ink);
+  --color-brand-panel: var(--app-brand-panel);
+  --color-good: var(--app-good);
+  --color-good-soft: var(--app-good-soft);
+  --color-warn: var(--app-warn);
+  --color-warn-soft: var(--app-warn-soft);
+  --color-bad: var(--app-bad);
+  --color-bad-ink: var(--app-bad-ink);
+  --color-bad-soft: var(--app-bad-soft);
+  --color-info: var(--app-info);
+  --color-info-soft: var(--app-info-soft);
+}
+
+@theme {
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+  }
+
+  ::selection {
+    @apply bg-accent text-accent-ink;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
+
+@utility btn {
+  @apply inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+/* Small set of reusable primitives. Kept as classes so templates stay readable. */
+@layer components {
+  .card {
+    @apply rounded-xl border border-line bg-surface;
+  }
+
+  .card-header {
+    @apply flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4;
+  }
+
+  .card-title {
+    @apply text-sm font-semibold text-ink;
+  }
+
+  .btn-primary {
+    @apply btn bg-accent text-accent-ink hover:bg-accent-hover;
+  }
+
+  .btn-secondary {
+    @apply btn border border-line bg-surface text-ink hover:bg-surface-2;
+  }
+
+  .btn-ghost {
+    @apply btn text-ink-2 hover:bg-surface-2 hover:text-ink;
+  }
+
+  .btn-danger {
+    @apply btn bg-bad text-bad-ink hover:opacity-90;
+  }
+
+  .btn-icon {
+    @apply btn w-9 px-0 text-ink-2 hover:bg-surface-2 hover:text-ink;
+  }
+
+  .input {
+    @apply h-9 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted transition-colors focus:border-accent focus:ring-2 focus:ring-accent/40 focus:outline-none;
+  }
+
+  /* Same chevron in every browser and theme. */
+  select.input {
+    @apply appearance-none bg-no-repeat pr-9;
+    background-image: var(--app-select-chevron);
+    background-position: right 0.75rem center;
+    background-size: 1rem;
+  }
+
+  /* A field with a visible error message (or aria-invalid) gets a red border. */
+  .input[aria-invalid='true'],
+  .input:has(~ app-field-error .field-error),
+  :has(~ app-field-error .field-error) > .input {
+    @apply border-bad focus:border-bad focus:ring-bad/30;
+  }
+
+  .input[aria-invalid='true'] {
+    @apply border-bad focus:ring-bad/25;
+  }
+
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+  }
+
+  .field-error {
+    @apply mt-1.5 text-xs text-bad;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap;
+  }
+
+  .table {
+    @apply w-full text-left text-sm;
+  }
+
+  .table th {
+    @apply border-b border-line px-3 py-3 text-xs 2xl:px-4 font-medium tracking-wide text-muted uppercase;
+  }
+
+  .table td {
+    @apply border-b border-line px-3 py-3 align-middle 2xl:px-4 whitespace-nowrap;
+  }
+
+  .table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .table tbody tr {
+    @apply transition-colors hover:bg-surface-2/60;
+  }
+
+  /* Native checkbox styled as a toggle switch: <input type="checkbox" class="switch" /> */
+  /* 24×44px: big enough to tap (WCAG 2.5.8); the off track is dark enough to see on any surface. */
+  .switch {
+    @apply relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-muted/45 transition-colors checked:bg-accent disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .switch::after {
+    content: '';
+    @apply absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow-sm transition-transform;
+  }
+
+  .switch:checked::after {
+    @apply translate-x-5;
+  }
+
+  /* Themed checkbox (native ones stay light grey in dark mode). */
+  .checkbox {
+    @apply size-4 shrink-0 cursor-pointer appearance-none rounded border border-muted bg-surface bg-center bg-no-repeat transition-colors checked:border-accent checked:bg-accent indeterminate:border-accent indeterminate:bg-accent disabled:cursor-not-allowed disabled:opacity-50;
+    background-size: 100% 100%;
+  }
+  .checkbox:checked {
+    background-image: var(--app-checkbox-check);
+  }
+  .checkbox:indeterminate {
+    background-image: var(--app-checkbox-dash);
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Route changes (withViewTransitions): sidebar and topbar stay put, only the page content cross-fades, quickly. */
+app-sidebar aside {
+  view-transition-name: app-sidebar;
+}
+app-topbar header {
+  view-transition-name: app-topbar;
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 150ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}
+

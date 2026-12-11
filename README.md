@@ -1,146 +1,177 @@
-# Emporia — E-commerce Admin Dashboard for Angular
+# Emporia — E-commerce Admin Dashboard (Angular)
 
-[![Download free](https://img.shields.io/badge/Download-free-c2410c?style=for-the-badge)](https://buy.polar.sh/polar_cl_ei81VSYaO47yBUx0pQ7RzHWbb0JXVdNnQMs1e0DoamX)
+[![MIT license](https://img.shields.io/badge/license-MIT-ea580c?style=for-the-badge)](LICENSE)
 [![Live demo](https://img.shields.io/badge/Live-demo-0f172a?style=for-the-badge)](https://rrstudio.app/emporia/overview)
 [![Getting started](https://img.shields.io/badge/Getting-started-0f766e?style=for-the-badge)](https://rrstudio.app/docs/emporia/getting-started/)
 [![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-Support-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/rrstudioapps)
 
-A free, production-ready admin dashboard template for online stores by **rrstudio**: sales KPIs,
-orders you can fulfill, refund and cancel, a product catalog with variants, inventory with stock
-adjustments, customers with segments, discount codes and store settings — with light/dark mode, six
-accent colors and a fully responsive layout.
+An admin dashboard template for online stores, built with Angular 22 (standalone components, signals,
+signal forms), Tailwind CSS 4 and ECharts. It runs on realistic fake data out of the box and talks to
+your backend by switching one setting.
 
-Built with the latest stable Angular and modern APIs only: **standalone components, signals,
-`rxResource`, `linkedSignal`, Signal Forms, zoneless change detection, new control flow**.
+**[Live demo →](https://rrstudio.app/emporia/overview)** · sign in with
+`demo@emporia.app` / `emporia-demo`
 
-![Emporia demo: overview, orders, fulfilling an order with tracking, products and variants, inventory adjustment and VIP customers](docs/demo.gif)
+![Emporia demo](docs/demo.gif)
 
-**[Try the live demo →](https://rrstudio.app/emporia/overview)** — no sign-up, runs entirely
-in your browser on generated data.
+> **Version 1.1.0.** Auth, onboarding, settings (profile, security, appearance, notifications, team, API
+> keys & webhooks), the app shell, roles and permissions, and the **Overview**, **Orders**, **Products**,
+> **Inventory**, **Customers**, **Discounts** and **Store settings** pages. See `CHANGELOG.md`.
 
-> **About this repository:** this is the public home of Emporia — screenshots, release notes,
-> bug reports and feature requests. The source code is distributed through
-> **[Polar](https://buy.polar.sh/polar_cl_ei81VSYaO47yBUx0pQ7RzHWbb0JXVdNnQMs1e0DoamX)**: it is **free** (pay what you want, $0 is fine) and you always get the latest
-> version.
+> **New here?** Start with the step-by-step guide in [`docs/getting-started.md`](docs/getting-started.md):
+> run it, rebrand it, add a page, connect your backend, apply roles and deploy.
 
----
+## Stack
 
-## Screenshots
+- Angular 22, standalone components, signals, lazy routes
+- Tailwind CSS 4 with design tokens (light/dark theme, 6 accent colors, compact density)
+- ECharts 6 through `ngx-echarts`
+- Vitest for unit tests, Playwright for end-to-end tests
 
-| Overview (light) | Overview (dark) |
-|---|---|
-| ![Overview, light mode](docs/screenshots/overview-light.png) | ![Overview, dark mode](docs/screenshots/overview-dark.png) |
+## Getting started
 
-| Orders | Order |
-|---|---|
-| ![Orders to ship](docs/screenshots/orders.png) | ![Order with items, customer and timeline](docs/screenshots/order.png) |
+Requirements: Node.js 22.22+, 24.15+ or 26+ (as required by Angular 22) and npm 8+.
 
-| Products | Product with variants |
-|---|---|
-| ![Product catalog](docs/screenshots/products.png) | ![Product form with options and variants](docs/screenshots/product.png) |
+```bash
+npm install
+npm start          # http://localhost:4200
+npm run build      # production build in dist/emporia/browser/
+npm test           # unit tests (Vitest)
+npm run e2e        # end-to-end tests (run `npx playwright install` once first)
+```
 
-| Inventory | Customers |
-|---|---|
-| ![Inventory with low stock](docs/screenshots/inventory.png) | ![VIP customers](docs/screenshots/customers.png) |
+Sign in with the demo account (also shown on the login page):
 
-| Customer | Discounts |
-|---|---|
-| ![Customer page with orders and notes](docs/screenshots/customer.png) | ![Discount codes](docs/screenshots/discounts.png) |
+```
+Email:    demo@emporia.app
+Password: emporia-demo
+```
 
-| Store settings | Mobile |
-|---|---|
-| ![Store settings: shipping, taxes and payments](docs/screenshots/store-settings.png) | ![Mobile layout](docs/screenshots/mobile.png) |
+You can also register a new account: in mock mode it lives in your browser's localStorage. To reset
+the demo, clear the site's localStorage (every key starts with `emporia.`).
 
----
+## Mock and HTTP modes
 
-## Features
+Every feature talks to an abstract `XxxApi` class with two implementations: a mock one (default, fake
+data in memory/localStorage, with latency and the same errors a server would send) and an HTTP one.
+The mode is set in `src/app/app.config.ts`:
 
-- **Overview** — KPI cards (revenue net of refunds, orders, average order value, returning customers,
-  refunds) with the change against the previous period; revenue over time, sales by channel and
-  revenue by category; top products, orders to ship, low stock and the most used discount codes.
-  Period selector (7D/30D/90D/12M) and CSV export.
-- **Orders** — status tabs with live counts, search, channel and period filters, sortable columns and
-  paging kept in the URL, bulk "Mark as fulfilled" and CSV export. The order page shows items,
-  totals, customer, shipping address and timeline, with **Fulfill** (carrier, tracking number,
-  notify the customer), **Refund** (full or partial, with restock) and **Cancel**. Cards on phones.
-- **Products** — catalog with status tabs, search by name or SKU, category and stock filters, bulk
-  actions and CSV export. The product form has price, compare-at price, cost with live margin, and
-  an options editor (Size, Color…) that generates the variants with SKU, price and stock each.
-- **Inventory** — one row per variant with available, committed and incoming stock; adjust it in a
-  dialog (add, remove or set, with a reason), inline or in bulk; history per variant.
-- **Customers** — segments (New, Returning, VIP, At risk, Subscribed), search, country filter, tags,
-  bulk actions; the customer page has orders, notes and a marketing switch.
-- **Discounts** — percentage, fixed amount and free shipping codes with conditions, limits, dates
-  and usage statistics; create, edit, bulk actions and delete with confirmation.
-- **Store settings** — store details, shipping zones and rates, taxes, payment methods and checkout
-  options.
-- **Settings** — Profile, Security, Appearance, Notifications, Team and API & webhooks as
-  deep-linkable tabs, with dirty tracking and validation. Appearance includes a **theme
-  configurator**: light / dark / system, six accent colors and comfortable / compact density.
-- **Team & roles** — Owner, Admin, Staff and Viewer roles drive menus, pages and buttons from one
-  permission table, with a "no access" page. In the demo, **Preview as role** in the user menu shows
-  the app as each role.
-- **Auth** — login, registration with password strength meter, forgot/reset password, onboarding
-  wizard, return-URL redirect after login.
-- **Global** — command palette (Ctrl/⌘ K), notification feed, in-app 404 and 403 pages.
+```ts
+provideApi({ mode: 'mock' });                                       // fake data
+provideApi({ mode: 'http', baseUrl: 'https://api.your-store.com' }); // your backend
+```
 
-**Under the hood**
+The HTTP contract is documented in `docs/openapi.yaml` (OpenAPI 3.1; `npx @redocly/cli lint
+docs/openapi.yaml` validates it). Requests carry `Authorization: Bearer <token>`; errors are JSON
+`{ "message": "..." }` and the message is shown to the user as is.
 
-- Every route is **lazy loaded**; mock data and ECharts never land in the initial bundle.
-- **One shared store state**: refunds, cancellations and edits show up everywhere (revenue, units
-  sold, customer spend) and a refund with "Restock items" really puts the units back in stock.
-- **Swappable API layer**: realistic mock data or HttpClient with one switch. Every endpoint is
-  described in an **OpenAPI 3.1** contract
-  ([getting started guide](https://rrstudio.app/docs/emporia/getting-started/)).
-- Loading skeletons, empty and error states with Retry on every page — the demo lets you simulate a
-  slow network and API errors from Settings → Appearance.
-- **Accessible**: semantic landmarks, ARIA on tabs, menus and dialogs, full keyboard support,
-  visible focus, WCAG AA contrast, color-blind safe chart palette.
-- **Tested**: unit tests with Vitest and end-to-end tests with Playwright (desktop and mobile).
-- No UI-library lock-in: small, readable components you own.
+## Store data
 
-**Lighthouse note.** Accessibility and SEO score 100 on every page, Best practices 100 over HTTPS, and
-desktop Performance is 93–100. Mobile scores are lower (61–87 with 4x CPU
-throttling) because the demo generates about 5,000 fake orders in the browser; with your own API
-that cost disappears.
+The data model lives in `src/app/core/store/store.models.ts` (products with variants, customers,
+orders, discounts; amounts in euro cents). `src/app/core/mock/store-data.ts` generates the fake store
+once, on first use, from a fixed seed: 120 products, 800 customers, about 5,000 orders over the last
+18 months (seasonal peak in November and December, light growth) and 12 discount codes. No real data:
+all emails use `.test` domains. Revenue, orders, average order value, customer spend, units sold and
+stock levels are all derived from the orders, so the numbers always agree with each other.
 
-## Tech stack
+What you change in the demo (ship, refund or cancel an order, create, edit or delete a product) lives in one
+place, `src/app/core/mock/store-state.ts`: the generated data plus your changes, saved in localStorage
+under `emporia.mock.store`. Every mock reads from it, so a refund or a cancellation shows up everywhere
+(revenue, units sold, customer spend) and a refund with "Restock items" really puts the units back in
+the stock of the variants. The generated data is never modified; `StoreState.reset()` goes back to it.
 
-| | |
-|---|---|
-| Framework | Angular 22 (standalone, zoneless, OnPush everywhere) |
-| State | Signals, `computed`, `linkedSignal`, `rxResource` |
-| Forms | Angular Signal Forms |
-| Styling | Tailwind CSS 4 with semantic design tokens |
-| Charts | Apache ECharts 6 via `ngx-echarts` (tree-shaken, lazy-loaded) |
-| Icons | Lucide (inline SVG) |
-| Tests | Vitest, Playwright |
+## Roles and permissions
 
-## Get it
+Four roles: `owner`, `admin`, `staff`, `viewer`. The UI hides what a role may not do and the mock
+APIs answer `403` like a server would; your backend must enforce the same rules. The rules are in
+`src/app/core/auth/permissions.ts`. In mock mode the topbar menu has "Preview as role" to try them.
 
-1. **[Download Emporia for free on Polar](https://buy.polar.sh/polar_cl_ei81VSYaO47yBUx0pQ7RzHWbb0JXVdNnQMs1e0DoamX)** — enter $0 or any amount you like.
-2. Unzip, then `npm install` and `npm start`. The included README covers installation,
-   connecting your own API, theming, adding pages and deployment.
-3. Follow the **[Getting started guide](https://rrstudio.app/docs/emporia/getting-started/)**:
-   rebrand it, add a page, connect your backend, apply roles and deploy, step by step.
+| Permission | What it allows | Owner | Admin | Staff | Viewer |
+|---|---|:---:|:---:|:---:|:---:|
+| `orders.manage` | Mark orders as shipped, cancel them | yes | yes | yes | no |
+| `orders.refund` | Refund orders | yes | yes | no | no |
+| `products.write` | Create, edit, price and delete products | yes | yes | no | no |
+| `inventory.adjust` | Adjust stock levels | yes | yes | yes | no |
+| `customers.write` | Create and edit customers | yes | yes | yes | no |
+| `discounts.manage` | Create, edit and delete discount codes | yes | yes | no | no |
+| `store.manage` | Change store settings (everyone can read them) | yes | no | no | no |
+| `team.manage` | Invite, change roles, remove members | yes | yes | no | no |
+| `developers.manage` | API keys and webhook endpoints | yes | yes | no | no |
 
-New versions are announced in [Releases](../../releases). Downloading again from Polar always gives
-you the latest one.
+Webhook events: `order.created`, `order.paid`, `order.shipped`, `order.refunded`, `order.cancelled`,
+`product.created`, `product.updated`, `inventory.low_stock`, `customer.created`.
 
-## Feedback
+## Pages
 
-- Found a bug? [Open a bug report](../../issues/new?template=bug_report.yml).
-- Missing something? [Request a feature](../../issues/new?template=feature_request.yml).
-- Anything else: [info@rrstudio.app](mailto:info@rrstudio.app).
+| Page | Route | What it does |
+|---|---|---|
+| Overview | `/overview` | Period selector (7D, 30D, 90D, 12M, kept in the URL as `?period=`) and five KPI cards with the change against the previous period of the same length: revenue (net of refunds), orders, average order value, returning customers (share of buyers who had bought before) and refunds. Charts: revenue over time (per day up to 30 days, per week beyond, previous period dashed), sales by channel and revenue by category; each chart has a text summary for screen readers. Lists: top products (link to the product), orders to ship (paid, not fulfilled; link to the order and "View all" to the Unfulfilled tab), low stock (link to Inventory) and the most used discount codes. Every number comes from the shared store state, so refunds, cancellations and edits made in the demo show up here. CSV export of the revenue series. |
+| Orders | `/orders` | Every order with status tabs (All, Unfulfilled, Unpaid, Fulfilled, Refunded, Cancelled) and their counts, search, channel and period filters, sorting, paging (all in the URL, so a view can be shared), bulk "Mark as fulfilled" and CSV export of the filtered results. Cards on phones. |
+| Order | `/orders/:id` | Items, totals, customer, shipping address and timeline. Fulfill (carrier, tracking, notify), Refund (full or partial, as many times as needed) and Cancel, according to the order status and the role. |
+
+| Products | `/products` | The catalog with status tabs (All, Active, Draft, Archived) and counts, search by name or SKU (variants included), category and stock-level filters (In stock, Low stock, Out of stock; "low" uses the threshold of Settings, Notifications), sorting by name, price, stock or units sold, paging, all in the URL. Color-coded tiles instead of photos. Bulk Set active, Set as draft, Archive and Delete (with confirmation) for roles with `products.write`, CSV export. Cards on phones. |
+| Product | `/products/new`, `/products/:id` | Form with name, description, category, status, price, compare-at price, cost (margin and profit shown live) and base SKU, plus an options editor: up to two options (Size, Color…) with values as chips, the combinations are generated with a proposed SKU, an optional price and a stock each, and single combinations can be removed. A side card shows units sold, revenue and the latest orders (linking to `/orders/:id`). Leaving with unsaved changes asks first. Staff and Viewer get a read-only view. |
+| Inventory | `/inventory` | One row per variant: available, committed (units in paid orders not shipped yet), incoming reorder and status (In stock, Low, Out of stock; "low" uses the threshold of Settings, Notifications). Tabs with counts (All, Low stock, Out of stock), search by product or SKU, category and product filters, sorting by name, available or committed, paging, all in the URL, CSV export, cards on phones. Roles with `inventory.adjust` (Owner, Admin, Staff) correct the stock in a dialog (Add, Remove or Set to, with a reason and a note, and a "12 → 20" preview), edit it inline on desktop, and add stock to several variants at once. The history of a variant lists corrections, sales, and refunds or cancellations that restocked. Viewers get it read-only. |
+| Customers | `/customers`, `/customers/:id` | Every customer with segment tabs and counts (All, New: first order in the last 30 days; Returning: 2+ orders; VIP: the top 5% by total spent; At risk: 2+ orders but none for 180 days; Subscribed: agreed to marketing), search by name or email, country filter, sorting by name, orders, total spent, last order or customer since, paging, all in the URL, CSV export, cards on phones. Orders, total spent (refunds included) and last order come from the orders. The customer page shows the figures (orders, total spent, average order, last order), their orders with links to `/orders/:id`, the default address, internal notes, tags and a marketing switch. Roles with `customers.write` (Owner, Admin, Staff) edit name, email and country, add and delete notes, add and remove tags (also in bulk from the list) and switch marketing; Viewers get it read-only. Customers can't be deleted. |
+| Discounts | `/discounts`, `/discounts/new`, `/discounts/:id` | Every discount code with status tabs and counts (All, Active, Scheduled, Expired, Disabled; derived from the dates and a manual disabled flag), search by code, sorting by code, usage or end date, paging, all in the URL, cards on phones. Each row shows the code (monospace, copy button), the value ("15% off", "€10.00 off", "Free shipping"), short conditions, usage ("23 / 100" with a bar), period, status, revenue and discount given, both taken from the orders that used the code (refunds included). Owner and Admin (`discounts.manage`) create and edit codes (code with a Generate button, percentage, fixed amount or free shipping, applies to the whole store, categories or chosen products, minimum amount or quantity, total uses, once per customer, start and end dates, live summary), turn codes on and off and delete them, also in bulk. A code page shows usage, revenue, discount given and the latest orders. Staff and Viewer get it read-only. |
+| Store settings | `/settings/store` | A Settings tab with five cards, each with its own Save: store details (name, contact email, currency fixed to EUR, time zone, order number prefix), shipping (zones with countries or rest of world, rates with price and free-over amount, edited in dialogs), taxes (prices include tax, rate per country; past orders keep their totals), payments (Card, PayPal, Bank transfer with instructions, Cash on delivery; no real payment data) and checkout (guest or required accounts, order notes). Every role sees the tab; only the Owner (`store.manage`) can change it. |
+
+The mocks answer `403`, `404`, `409` (duplicate SKU, also among the variants of other products) and `422`
+(for inventory: quantity not valid or a negative result; for customers: an email already used by another customer; for discounts: a code that already exists) like a server would. Products and Inventory read the
+same stock, so a correction shows up in both.
+
+## Project structure
+
+```
+src/app/
+  core/        auth, API switch, theme, storage, notifications, store models, mock helpers
+    mock/      seeded random generator, fake team, the store data (store-data.ts) and its shared state (store-state.ts)
+    store/     store.models.ts
+  features/    auth, onboarding, overview, orders, products, inventory, customers, discounts, settings, team, developers, no-access, not-found
+  layout/      shell, sidebar, topbar, command palette, auth layout
+  shared/      UI components, charts, utilities
+```
+
+Each feature is lazy loaded. To add a page, add a route in `app.routes.ts` and an entry in
+`layout/navigation.ts` (with an optional `permission`).
+
+## Customization
+
+- **Colors and theme:** design tokens in `src/styles.css`. Orange is the default accent; the presets
+  are `data-accent` blocks in the same file and are picked in Settings → Appearance.
+- **Brand:** search the project for `Emporia`, replace the `logo` icon in `shared/ui/icon.ts` and
+  `public/favicon.svg`, and change the `emporia.` localStorage prefix in `core/storage/local-storage.ts`
+  and `index.html`.
+- **Links:** `src/app/config/links.ts` (support button, source code, guide and API reference links; an
+  empty string hides the link).
+
+## Deployment
+
+`npm run build` writes a static site to `dist/emporia/browser/`. Host it anywhere that serves files and
+falls back to `index.html` for unknown paths (the router uses the browser history):
+
+- **Nginx:** `location / { try_files $uri $uri/ /index.html; }`
+- **Netlify / Cloudflare Pages:** a `public/_redirects` file with `/* /index.html 200`
+- **Vercel:** a `vercel.json` with `{ "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }`
+- **S3 + CloudFront:** return `/index.html` with status 200 for 403 and 404 errors
+
+Enable gzip or Brotli, give the hashed `.js` and `.css` files a long cache (`immutable`) and serve
+`index.html` with `no-cache`.
 
 ## License
 
-Emporia is free to use in your personal and commercial projects, including projects for your
-clients. You may not resell or redistribute the template itself as a template, theme or UI kit.
-The full terms are in the **rrstudio Template License** shipped with the download — see
-[LICENSE](LICENSE).
+Emporia is free and open source under the [MIT license](LICENSE): use it, modify it and ship
+it in personal, commercial and client projects. Keep the copyright notice in your copy.
+
+Third-party components keep their own licenses: see
+[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). All names, companies and figures in the demo
+data are fictional.
 
 ## Support
 
 Emporia is free. If it saves you time, you can support its development on
-[Ko-fi](https://ko-fi.com/rrstudioapps) ☕ — thank you!
+[Ko-fi](https://ko-fi.com/rrstudioapps) ☕, or leave a star on the repository. Thank you!
+
+Questions or bug reports: [issues](https://github.com/rrstudioapps/emporia/issues) or
+[info@rrstudio.app](mailto:info@rrstudio.app).
+

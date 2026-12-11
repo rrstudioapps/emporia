@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — 2026-12-12
+
+### Changed
+
+- **Emporia is now open source under the MIT license.** The full source code is on GitHub at
+  https://github.com/rrstudioapps/emporia; it is no longer distributed through Polar.
+- The topbar button of the live demo is now "Get the code" and links to the GitHub repository
+  (`DOWNLOAD_URL` in `src/app/config/links.ts`, hidden while empty as before). New `github` icon.
+- README, contributing guide and security policy updated for the open source repository.
+
 ## [1.0.2] — 2026-11-24
 
 ### Changed

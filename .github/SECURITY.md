@@ -2,8 +2,8 @@
 
 ## Supported versions
 
-Only the latest release on [Polar](https://buy.polar.sh/polar_cl_ei81VSYaO47yBUx0pQ7RzHWbb0JXVdNnQMs1e0DoamX)
-receives security fixes. Updates are free: download the new version from the same Polar link.
+Only the latest release receives security fixes. Updates are free: pull the latest `main` or
+download the newest [release](https://github.com/rrstudioapps/emporia/releases).
 
 ## Reporting a vulnerability
 
