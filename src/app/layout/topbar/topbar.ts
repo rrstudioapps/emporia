@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { CommandPaletteService } from '@rrstudioapps/ngx-command-palette';
 import { DOWNLOAD_URL } from '../../config/links';
 import { AccessService } from '../../core/auth/access.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -46,21 +47,20 @@ const KIND_STYLE: Record<NotificationKind, { icon: IconName; cls: string }> = {
       <button
         type="button"
         class="input hidden max-w-sm flex-1 items-center gap-2 text-left text-muted md:flex"
-        (click)="searching.set(true)"
+        (click)="palette.open()"
         aria-keyshortcuts="Control+K Meta+K"
       >
         <app-icon name="search" [size]="16" />
         <span class="flex-1">Search…</span>
         <kbd class="rounded border border-line px-1.5 py-0.5 text-[11px]">{{ shortcut }}</kbd>
       </button>
-      <button type="button" class="btn-icon md:hidden" (click)="searching.set(true)" aria-label="Search">
+      <button type="button" class="btn-icon md:hidden" (click)="palette.open()" aria-label="Search">
         <app-icon name="search" />
       </button>
 
-      @if (searching()) {
-        @defer {
-          <app-command-palette (closed)="searching.set(false)" />
-        }
+      <!-- Separate chunk, loaded right after the shell renders: it registers the commands and Ctrl/⌘ K. -->
+      @defer (on immediate) {
+        <app-command-palette />
       }
 
       <div class="ml-auto flex items-center gap-1">
@@ -228,7 +228,7 @@ export class Topbar {
   private readonly notificationsApi = inject(NotificationsApi);
 
   protected readonly open = signal<Menu | null>(null);
-  protected readonly searching = signal(false);
+  protected readonly palette = inject(CommandPaletteService);
   protected readonly shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
   protected readonly kindStyle = KIND_STYLE;
   protected readonly relative = fmt.relative;
@@ -241,13 +241,7 @@ export class Topbar {
   protected readonly unreadCount = computed(() => this.notifications().filter((n) => !n.read).length);
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      this.open.set(null);
-    } else if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) {
-      event.preventDefault();
-      this.open.set(null);
-      this.searching.update((open) => !open);
-    }
+    if (event.key === 'Escape') this.open.set(null);
   }
 
   protected toggle(menu: Menu): void {

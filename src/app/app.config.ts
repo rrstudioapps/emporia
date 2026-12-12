@@ -7,6 +7,7 @@ import {
   withNavigationErrorHandler,
   withViewTransitions,
 } from '@angular/router';
+import { provideCommandPalette } from '@rrstudioapps/ngx-command-palette';
 import { routes } from './app.routes';
 import { provideApi } from './core/api/provide-api';
 import { authInterceptor } from './core/auth/auth.interceptor';
@@ -20,6 +21,12 @@ export const appConfig: ApplicationConfig = {
     // Switch to { mode: 'http', baseUrl: 'https://api.your-store.com' } to use a real backend.
     provideApi({ mode: 'mock' }),
     provideCharts(),
+    // Global search (Ctrl/⌘ K): commands and customer search are registered in layout/command-palette.
+    provideCommandPalette({
+      shortcut: 'mod+k',
+      sectionOrder: ['Customers', 'Pages', 'Actions'],
+      closeOnBack: true,
+    }),
     provideRouter(
       routes,
       withComponentInputBinding(),

@@ -329,3 +329,36 @@ app-topbar header {
   }
 }
 
+
+/*
+ * Global search (@rrstudioapps/ngx-command-palette) on the app tokens: one block for light and dark,
+ * because the --app-* tokens already switch with the .dark class and the accent presets.
+ */
+.rr-cp {
+  --rr-cp-bg: var(--app-surface);
+  --rr-cp-fg: var(--app-ink);
+  --rr-cp-muted: var(--app-muted);
+  --rr-cp-border: var(--app-line);
+  --rr-cp-accent: var(--app-accent);
+  --rr-cp-highlight: var(--app-accent);
+  --rr-cp-highlight-bg: transparent;
+  --rr-cp-item-active-bg: var(--app-surface-2);
+  --rr-cp-item-active-shadow: none;
+  --rr-cp-kbd-bg: transparent;
+  --rr-cp-kbd-fg: var(--app-muted);
+  --rr-cp-backdrop: rgb(0 0 0 / 0.5);
+  --rr-cp-font: var(--font-sans);
+  --rr-cp-font-size: 0.875rem;
+  --rr-cp-input-font-size: 1rem;
+  --rr-cp-input-height: 56px;
+  --rr-cp-width: 36rem;
+  --rr-cp-top: 12vh;
+  --rr-cp-radius: 0.75rem;
+  --rr-cp-item-radius: 0.5rem;
+  --rr-cp-list-padding: 8px;
+  --rr-cp-item-padding: 10px 12px;
+  --rr-cp-item-gap: 12px;
+  --rr-cp-icon-size: 16px;
+  --rr-cp-group-label-size: 11px;
+  --rr-cp-z-index: 50;
+}

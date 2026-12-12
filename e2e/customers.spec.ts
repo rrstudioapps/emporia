@@ -195,7 +195,7 @@ test.describe('customers', () => {
     test.skip(isMobile, 'Uses the keyboard shortcut');
     const name = (await rows(page, isMobile).nth(2).locator('a.font-medium').innerText()).trim();
     await page.keyboard.press('Control+k');
-    await page.getByRole('combobox', { name: /Search|Results/ }).first().fill(name.slice(0, 8));
+    await page.getByRole('dialog').getByRole('combobox').fill(name.slice(0, 8));
     const option = page.getByRole('option', { name });
     await expect(option).toBeVisible();
     await option.click();

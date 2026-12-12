@@ -4,6 +4,21 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] — 2026-12-12
+
+### Changed
+
+- The global search (Ctrl/⌘ K) now uses [@rrstudioapps/ngx-command-palette](https://github.com/rrstudioapps/ngx-command-palette)
+  instead of a custom component: fuzzy search with highlighted matches, a "Recent" section, full keyboard
+  navigation, focus trap and restore, and the browser back button closes it. Same pages (filtered by role),
+  settings, create actions (hidden when the role cannot use them), theme switch and customer search as before.
+  Its colors follow the app tokens (`.rr-cp` block in `src/styles.css`).
+- The topbar no longer handles Ctrl/⌘ K itself: `provideCommandPalette()` in `app.config.ts` does.
+
+### Added
+
+- End-to-end tests for the global search (`e2e/search.spec.ts`, desktop and mobile).
+
 ## [1.1.0] — 2026-12-12
 
 ### Changed

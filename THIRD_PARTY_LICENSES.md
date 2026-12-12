@@ -20,6 +20,7 @@ Bundled into the built application.
 | [@angular/platform-browser](https://angular.dev) | 22.2.5 | MIT |
 | [@angular/router](https://angular.dev) | 22.2.5 | MIT |
 | [@fontsource-variable/inter](https://fontsource.org/fonts/inter) | 5.3.0 | OFL-1.1 |
+| [@rrstudioapps/ngx-command-palette](https://github.com/rrstudioapps/ngx-command-palette) | 1.5.1 | MIT |
 | [echarts](https://echarts.apache.org) | 6.1.0 | Apache-2.0 |
 | [ngx-echarts](https://github.com/xieziyu/ngx-echarts) | 22.0.0 | MIT |
 | [rxjs](https://rxjs.dev) | 7.8.2 | Apache-2.0 |

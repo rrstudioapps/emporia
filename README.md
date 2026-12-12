@@ -14,7 +14,7 @@ your backend by switching one setting.
 
 ![Emporia demo](docs/demo.gif)
 
-> **Version 1.1.0.** Auth, onboarding, settings (profile, security, appearance, notifications, team, API
+> **Version 1.2.0.** Auth, onboarding, settings (profile, security, appearance, notifications, team, API
 > keys & webhooks), the app shell, roles and permissions, and the **Overview**, **Orders**, **Products**,
 > **Inventory**, **Customers**, **Discounts** and **Store settings** pages. See `CHANGELOG.md`.
 
@@ -26,6 +26,7 @@ your backend by switching one setting.
 - Angular 22, standalone components, signals, lazy routes
 - Tailwind CSS 4 with design tokens (light/dark theme, 6 accent colors, compact density)
 - ECharts 6 through `ngx-echarts`
+- Global search (Ctrl/⌘ K) with [ngx-command-palette](https://github.com/rrstudioapps/ngx-command-palette)
 - Vitest for unit tests, Playwright for end-to-end tests
 
 ## Getting started

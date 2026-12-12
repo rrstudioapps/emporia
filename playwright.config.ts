@@ -20,7 +20,7 @@ export default defineConfig({
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /(navigation|team|developers|overview|orders|products|inventory|customers|discounts|store-settings)\.spec\.ts/ },
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /(navigation|team|developers|overview|orders|products|inventory|customers|discounts|store-settings|search)\.spec\.ts/ },
   ],
   webServer: process.env['E2E_BASE_URL']
     ? undefined
